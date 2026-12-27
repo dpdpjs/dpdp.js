@@ -43,9 +43,11 @@
         gap: 8px 20px;
         align-items: center;
       }
-      header strong {
+      header picture {
         margin-right: auto;
-        font-size: 20px;
+      }
+      header img {
+        display: block;
       }
       a {
         color: var(--accent);
@@ -128,7 +130,17 @@
   </head>
   <body>
     <header>
-      <strong>DPDP.js</strong>
+      <picture>
+        <source
+          media="(prefers-color-scheme: dark)"
+          srcset="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo-wide-dark.svg"
+        />
+        <img
+          src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo-wide.svg"
+          alt="DPDP.js"
+          width="150"
+        />
+      </picture>
       <a href="https://github.com/dpdpjs/dpdp.js">GitHub</a>
       <a href="https://github.com/dpdpjs/dpdp.js/blob/main/docs/guide.md">Guide</a>
       <a href="https://www.npmjs.com/package/dpdp.js">npm</a>

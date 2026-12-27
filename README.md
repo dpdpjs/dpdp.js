@@ -1,6 +1,9 @@
-<img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo.svg" alt="" width="96" height="96">
-
-# DPDP.js
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo-wide-dark.svg">
+    <img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo-wide.svg" alt="DPDP.js" width="300">
+  </picture>
+</h1>
 
 **A free consent banner for your website that keeps the proof on your own server.** Made for India's Digital Personal Data Protection (DPDP) Act, 2023.
 
