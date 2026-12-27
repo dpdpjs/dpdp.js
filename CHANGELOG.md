@@ -1,5 +1,11 @@
 # dpdp.js
 
+## 0.3.1
+
+### Patch Changes
+
+- 404259f: Shorter package description.
+
 ## 0.3.0
 
 ### Minor Changes
