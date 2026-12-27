@@ -298,6 +298,27 @@ test("the CDN example page works without a server", async ({ page }) => {
   await expect(dialog(page)).toBeVisible();
 });
 
+test("the demo page shows choices, the record and withdrawal", async ({ page }) => {
+  await page.route("https://cdn.jsdelivr.net/**", (route) =>
+    route.fulfill({ path: "dist/dpdp.min.js", contentType: "text/javascript" }),
+  );
+  const html = readFileSync("docs/index.html", "utf8");
+  await customPage(page, html.replace(/integrity="[^"]+"\s+crossorigin="anonymous"/, ""));
+  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await expect(analytics(page)).toHaveText("On");
+  await expect(marketing(page)).toHaveText("On");
+  await page.getByLabel("Colours").selectOption("dark");
+  await expect(launcher(page)).toBeVisible();
+  await page.getByRole("button", { name: "Withdraw everything" }).click();
+  await expect(marketing(page)).toHaveText("Off");
+  await expect(page.locator("#history tr")).toHaveCount(4);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((violation) => violation.id)).toEqual([]);
+  await page.getByRole("button", { name: "Start again" }).click();
+  await expect(banner(page)).toBeVisible();
+  await expect(page.locator("#history")).toContainText("Nothing yet");
+});
+
 test("markup in the server config is shown as text", async ({ page }) => {
   const attack = `<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>`;
   await page.route("**/api/privacy/config", async (route) => {

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const { version, files } = JSON.parse(readFileSync("dist/integrity.json", "utf8"));
-for (const name of ["README.md", "docs/cdn.md", "examples/cdn/index.html"]) {
+for (const name of ["README.md", "docs/cdn.md", "docs/index.html", "examples/cdn/index.html"]) {
   const text = readFileSync(name, "utf8");
   const next = text
     .replace(/dpdp\.js@\d+\.\d+\.\d+\//g, `dpdp.js@${version}/`)
