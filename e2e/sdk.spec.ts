@@ -96,6 +96,15 @@ test("accept and reject also look the same in the preference centre", async ({ p
   expect(await look("Accept all")).toEqual(await look("Reject all"));
 });
 
+test("the bar stays low on a computer screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await page.goto("/");
+  await expect(banner(page)).toBeVisible();
+  const box = await banner(page).boundingBox();
+  expect(box?.width).toBeGreaterThan(1250);
+  expect(box?.height).toBeLessThan(200);
+});
+
 test("the rows in the preference centre start open and fold", async ({ page }) => {
   await page.goto("/");
   await banner(page).getByRole("button", { name: "Choose" }).click();

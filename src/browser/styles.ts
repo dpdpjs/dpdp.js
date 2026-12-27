@@ -48,8 +48,9 @@ export const styles = `
   z-index: var(--dpdp-z-index);
   inset-inline: 0;
   bottom: 0;
-  max-height: min(80vh, 600px);
+  max-height: 60vh;
   display: flex;
+  font-size: 14px;
   border-width: 1px 0 0;
 }
 .banner[data-position="top"] { bottom: auto; top: 0; border-width: 0 0 1px; }
@@ -71,9 +72,21 @@ h2 { font-size: 21px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 6px
 .head h2 { margin: 0; }
 h3 { font-size: 16px; line-height: 1.4; margin: 0; }
 p { margin: 0 0 8px; }
-.purposes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px 32px; margin: 14px 0; }
-.purposes p { margin: 2px 0 0; font-size: 15px; }
-.data { font-size: 14px !important; color: var(--quiet); }
+/* The bar stays low: one line for each purpose, and one line for the links. */
+.banner h2 { font-size: 16px; margin: 0 0 2px; }
+.banner h3 { font-size: inherit; }
+.banner p { margin: 0; }
+.banner .scroll { padding: 14px 24px 10px; }
+.banner .footer { padding: 10px 24px 14px; }
+.banner .actions { gap: 8px; }
+.purposes { margin: 6px 0; }
+.purposes h3, .purposes p { display: inline; margin-inline-end: 5px; }
+.purposes h3::after { content: ":"; }
+.banner .more { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
+.banner .links { gap: 0 12px; }
+.banner a { padding: 2px 0; }
+.data { color: var(--quiet); }
+.body .data { font-size: 14px; }
 .rows { margin: 16px 0; border: 1px solid var(--line); border-radius: var(--dpdp-radius); }
 .row { position: relative; }
 .row + .row { border-top: 1px solid var(--line); }
@@ -209,6 +222,8 @@ button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 .status:empty, .error:empty { display: none; }
 @media (max-width: 480px) {
   .scroll { padding: 16px 16px 12px; }
+  .banner .scroll { padding: 12px 16px 8px; }
+  .banner .footer { padding: 8px 16px 12px; }
   .head { padding-block: 10px 0; padding-inline: 16px 8px; }
   .footer { padding: 12px 16px 14px; }
   .actions { gap: 8px; }
@@ -221,11 +236,11 @@ button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 }
 @media (min-width: 860px) {
   /* Text on the left, buttons on the right. */
-  .banner { flex-direction: row; gap: 40px; align-items: center; padding-inline: max(24px, calc((100% - 1240px) / 2)); }
-  .banner .scroll { flex: 1; max-height: min(80vh, 600px); padding: 24px 4px; }
-  .banner .footer { flex: 0 0 240px; padding: 24px 4px; border: 0; }
+  .banner { flex-direction: row; gap: 28px; align-items: center; padding-inline: max(20px, calc((100% - 1240px) / 2)); }
+  .banner .scroll { flex: 1; max-height: 60vh; padding: 14px 4px; }
+  .banner .footer { flex: 0 0 180px; padding: 14px 4px; border: 0; }
   .banner .actions { flex-direction: column; flex-wrap: nowrap; }
-  .banner .actions button { flex: none; }
+  .banner .actions button { flex: none; min-height: 40px; padding-block: 6px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .banner, dialog[open] { animation: rise 0.2s ease-out; }
