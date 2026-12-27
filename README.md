@@ -5,11 +5,13 @@
   </picture>
 </h1>
 
-**A free consent banner for your website that keeps the proof on your own server.** Made for India's Digital Personal Data Protection (DPDP) Act, 2023.
+## Open-source consent banner for India's DPDP Act
+
+**DPDP.js adds a consent and cookie banner to your website, and keeps the proof on your own server.** It is free, self-hosted consent management for the Digital Personal Data Protection Act, 2023 (DPDP Act or DPDPA) and the DPDP Rules, 2025. It works with plain JavaScript, TypeScript, Node.js and Express.
 
 **[Try the live demo](https://dpdpjs.github.io/dpdp.js/)** · [Guide](docs/guide.md) · [Use it from a CDN](docs/cdn.md)
 
-<img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/banner.png" alt="The banner explains each purpose and has the buttons Accept all, Reject all and Choose" width="720">
+<img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/banner.png" alt="DPDP consent banner that explains each purpose, with the buttons Accept all, Reject all and Choose" width="720">
 
 It does three things:
 
@@ -159,9 +161,23 @@ From version 0.2.0, this runs again after an error or a crash until it succeeds.
 
 You still need the server for the proof. The [CDN guide](docs/cdn.md) also has a page to try without one.
 
-## Questions
+## Questions about the DPDP Act
 
-**Is it free?** Yes, also for business use. There is no account and no paid version.
+This is not legal advice. [What the law asks](docs/law.md) has the sections, the dates and the official sources.
+
+**What is the DPDP Act?** India's law on digital personal data. People also call it the DPDPA. It says when a business may use personal data, and what people can ask for.
+
+**When does it start?** Most duties for websites start in mid-May 2027, 18 months after the Rules were published in November 2025.
+
+**Does my website need a cookie banner in India?** The Act and the Rules do not mention cookies. They apply when a cookie or a script uses personal data. If you rely on consent for that, you must give a clear notice first.
+
+**What must a consent notice say?** Which data you collect, why you need it, how people can withdraw consent, and how they can complain to the Data Protection Board. The banner has a place for each of these.
+
+**Is DPDP.js a Consent Manager?** No. A Consent Manager under the Act is a company registered with the Data Protection Board. DPDP.js is software for your own website.
+
+## Questions about DPDP.js
+
+**Is it free and open source?** Yes, under the Apache-2.0 licence, also for business use. There is no account and no paid version.
 
 **Where is the data?** In your own SQLite or PostgreSQL database. Nothing is sent to us.
 
@@ -169,7 +185,7 @@ You still need the server for the proof. The [CDN guide](docs/cdn.md) also has a
 
 **Does it work with WordPress, Shopify or PHP?** The script tag works on any page you can edit. The part that keeps the proof needs a Node.js server under the same main domain.
 
-**Does it block my other scripts?** Only the ones you mark. All others run as before.
+**Does it block Google Analytics and other scripts before consent?** Only the ones you mark. All others run as before.
 
 **Can people use it with a keyboard or a screen reader?** Yes. Automated accessibility checks run in five browser setups.
 

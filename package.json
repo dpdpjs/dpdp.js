@@ -5,11 +5,17 @@
   "keywords": [
     "dpdp",
     "dpdpa",
-    "consent",
-    "privacy",
+    "dpdp-act",
+    "dpdp-rules",
     "india",
+    "consent",
+    "consent-banner",
     "consent-management",
-    "cookie-consent"
+    "cookie-banner",
+    "cookie-consent",
+    "privacy",
+    "data-protection",
+    "self-hosted"
   ],
   "homepage": "https://github.com/dpdpjs/dpdp.js#readme",
   "bugs": "https://github.com/dpdpjs/dpdp.js/issues",
