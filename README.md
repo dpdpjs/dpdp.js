@@ -9,17 +9,54 @@
 
 **DPDP.js adds a consent and cookie banner to your website, and keeps the proof on your own server.** It is free, self-hosted consent management for the Digital Personal Data Protection Act, 2023 (DPDP Act or DPDPA) and the DPDP Rules, 2025. It works with plain JavaScript, TypeScript, Node.js and Express.
 
-**[Try the live demo](https://dpdpjs.github.io/dpdp.js/)** · [Guide](docs/guide.md) · [Use it from a CDN](docs/cdn.md)
+[![npm version](https://img.shields.io/npm/v/dpdp.js)](https://www.npmjs.com/package/dpdp.js) [![CI](https://github.com/dpdpjs/dpdp.js/actions/workflows/ci.yml/badge.svg)](https://github.com/dpdpjs/dpdp.js/actions/workflows/ci.yml) [![License](https://img.shields.io/npm/l/dpdp.js)](LICENSE)
+
+**[Try the live demo](https://dpdpjs.github.io/dpdp.js/)** · [Quick start](#quick-start) · [Guide](docs/guide.md) · [Use it from a CDN](docs/cdn.md)
 
 <img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/banner.png" alt="DPDP consent banner that explains each purpose, with the buttons Accept all, Reject all and Choose" width="720">
 
-It does three things:
-
-1. **Asks** visitors before you use their data.
-2. **Saves** every yes and no in your own database, with the time.
-3. **Lets people change their mind** at any time.
+A visitor says yes on Monday and changes their mind on Friday. A year later, someone asks what they agreed to. DPDP.js shows the banner, tells your code to stop, and still has the answer.
 
 > **Early release.** Things can change before version 1.0. No lawyer has reviewed this project. Installing it does not make an organisation compliant, and DPDP.js is not a registered Consent Manager.
+
+## Why use it
+
+- **You own the proof.** Every yes and no goes into your own SQLite or PostgreSQL database.
+- **Changed records are found.** Each record is signed together with the one before it.
+- **Fair by default.** "Accept all" and "Reject all" look the same, and every switch starts off.
+- **Small.** The browser script is about 9 kB after compression, and the package installs no other packages.
+- **Made for everyone.** It works with a keyboard, a screen reader, a phone, dark mode and right-to-left languages.
+- **Withdrawals reach your other systems.** When someone withdraws, a function you write can stop emails or delete data. It runs again after an error.
+
+<img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/screens.png" alt="The window with one switch for each purpose, on a computer in light mode and on a phone in dark mode" width="720">
+
+## How it works
+
+1. **Your server** holds your purposes and your notice.
+2. **The banner** shows them and asks the visitor.
+3. **The server** saves the answer with the time and the notice version.
+4. **Your code** asks `hasConsent` before it uses the data.
+
+This is the history of a person who agreed and later withdrew:
+
+```json
+[
+  {
+    "type": "granted",
+    "purpose": "analytics",
+    "notice": { "version": "2027-01", "language": "en" },
+    "at": "2027-06-01T09:15:00.000Z",
+    "source": "web"
+  },
+  {
+    "type": "withdrawn",
+    "purpose": "analytics",
+    "notice": null,
+    "at": "2027-06-05T17:40:00.000Z",
+    "source": "web"
+  }
+]
+```
 
 ## Quick start
 
@@ -161,6 +198,21 @@ From version 0.2.0, this runs again after an error or a crash until it succeeds.
 
 You still need the server for the proof. The [CDN guide](docs/cdn.md) also has a page to try without one.
 
+## What it does, and what you still do
+
+| Topic              | DPDP.js                                      | You                                              |
+| ------------------ | -------------------------------------------- | ------------------------------------------------ |
+| Notice and consent | Shows your notice and asks for each purpose  | Write true and clear texts                       |
+| Proof              | Saves and signs every choice                 | Back up the database and keep the key safe       |
+| Withdrawal         | Offers a button, then runs your `onWithdraw` | Stop your other systems and companies            |
+| Deleting data      | Deletes the consent record when you ask      | Delete the person's other data on time           |
+| Children           | Nothing yet                                  | Get consent from a parent in a way you can check |
+| Data leaks         | Nothing                                      | Report them to the Board and the people          |
+
+**A good fit:** a website or app with a Node.js server, and a team that wants to keep the data itself.
+
+**Not a good fit yet:** a website without any server of its own, or one that needs ready translations.
+
 ## Questions about the DPDP Act
 
 This is not legal advice. [What the law asks](docs/law.md) has the sections, the dates and the official sources.
@@ -181,17 +233,23 @@ This is not legal advice. [What the law asks](docs/law.md) has the sections, the
 
 **Where is the data?** In your own SQLite or PostgreSQL database. Nothing is sent to us.
 
-**Does it slow down my website?** The browser script is about 9 kB after compression.
-
 **Does it work with WordPress, Shopify or PHP?** The script tag works on any page you can edit. The part that keeps the proof needs a Node.js server under the same main domain.
 
 **Does it block Google Analytics and other scripts before consent?** Only the ones you mark. All others run as before.
 
-**Can people use it with a keyboard or a screen reader?** Yes. Automated accessibility checks run in five browser setups.
+**How is it tested?** Automated tests run in Chromium, Firefox and WebKit, also in phone sizes, and include accessibility checks.
 
 **Which languages does it have?** English. You can [add your own translations](docs/guide.md#languages), also for languages written from right to left.
 
 **Something does not work?** See [problems and fixes](docs/guide.md#problems), or [open an issue](https://github.com/dpdpjs/dpdp.js/issues).
+
+## What comes next
+
+- Texts in Hindi and other Indian languages, reviewed by native speakers
+- A guide for Google Consent Mode
+- An export of one person's full record
+
+Do you speak an Indian language well? [Offer a translation](https://github.com/dpdpjs/dpdp.js/issues). Only 17 short texts are needed. If DPDP.js helps you, a star makes it easier for others to find.
 
 ## Read more
 
