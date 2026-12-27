@@ -152,24 +152,45 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
     return h("p", {}, h("label", {}, messages().language, select));
   }
 
-  function purposeBlock(purpose: Purpose, control: Child): HTMLElement {
+  function dataLine(items: readonly string[]): HTMLElement {
+    return h(
+      "p",
+      { class: "data" },
+      h("strong", {}, `${messages().dataItems}: `),
+      items.join(", "),
+    );
+  }
+
+  function bannerPurpose(purpose: Purpose): HTMLElement {
     const text = purposeText(purpose);
     return h(
       "div",
-      { class: "purpose", part: "purpose" },
+      { part: "purpose" },
+      h("h3", {}, text.name),
+      h("p", {}, text.description),
+      dataLine(text.dataItems),
+    );
+  }
+
+  /** A row that folds. It starts open, so that nobody agrees to something they did not see. */
+  function dialogPurpose(purpose: Purpose, control: HTMLElement): HTMLElement {
+    const text = purposeText(purpose);
+    return h(
+      "div",
+      { class: "row", part: "purpose" },
       h(
-        "div",
-        { class: "purpose-head" },
-        h("h3", { id: `purpose-${purpose.id}` }, text.name),
-        control,
+        "details",
+        { open: "" },
+        h("summary", {}, h("h3", { id: `purpose-${purpose.id}` }, text.name)),
+        h(
+          "div",
+          { class: "body" },
+          h("p", { id: `description-${purpose.id}` }, text.description),
+          dataLine(text.dataItems),
+        ),
       ),
-      h("p", { id: `description-${purpose.id}` }, text.description),
-      h(
-        "p",
-        { class: "data" },
-        h("strong", {}, `${messages().dataItems}: `),
-        text.dataItems.join(", "),
-      ),
+      // Outside the summary, because a control inside a control confuses screen readers.
+      control,
     );
   }
 
@@ -201,11 +222,7 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
         h("h2", { id: "banner-title", part: "title" }, text.title),
         h("p", {}, text.summary),
         languagePicker(),
-        h(
-          "div",
-          { class: "purposes" },
-          ...consentPurposes.map((purpose) => purposeBlock(purpose, null)),
-        ),
+        h("div", { class: "purposes" }, ...consentPurposes.map(bannerPurpose)),
         details(),
       ),
       h(
@@ -244,10 +261,10 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
         languagePicker(),
         h(
           "div",
-          { class: "purposes" },
+          { class: "rows" },
           ...purposes.map((purpose) => {
             if (!needsConsent(purpose))
-              return purposeBlock(purpose, h("span", { class: "badge" }, m.alwaysOn));
+              return dialogPurpose(purpose, h("span", { class: "badge" }, m.alwaysOn));
             const input = h("input", {
               type: "checkbox",
               "data-purpose": purpose.id,
@@ -257,7 +274,7 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
             // Off unless the person granted this purpose before.
             input.checked =
               draft?.[purpose.id] ?? state?.purposes[purpose.id]?.status === "granted";
-            return purposeBlock(purpose, h("label", {}, input));
+            return dialogPurpose(purpose, h("label", {}, input));
           }),
         ),
         details(),

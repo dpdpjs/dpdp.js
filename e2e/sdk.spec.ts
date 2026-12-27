@@ -96,6 +96,16 @@ test("accept and reject also look the same in the preference centre", async ({ p
   expect(await look("Accept all")).toEqual(await look("Reject all"));
 });
 
+test("the rows in the preference centre start open and fold", async ({ page }) => {
+  await page.goto("/");
+  await banner(page).getByRole("button", { name: "Choose" }).click();
+  const data = dialog(page).getByText("Pages you open, Device type");
+  await expect(data).toBeVisible();
+  await dialog(page).getByRole("heading", { name: "Analytics" }).click();
+  await expect(data).toBeHidden();
+  await expect(dialog(page).getByRole("checkbox", { name: "Analytics" })).not.toBeChecked();
+});
+
 test("purposes are chosen one by one, start switched off, and can be withdrawn", async ({
   page,
 }) => {
