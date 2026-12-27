@@ -1,6 +1,6 @@
 {
   "name": "dpdp.js",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Ask for consent on any website and keep the proof on your own server, for India's DPDP Act",
   "keywords": [
     "dpdp",
