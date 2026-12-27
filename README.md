@@ -4,7 +4,7 @@
 
 One npm package, one function on the server, and one script tag on the page.
 
-> **Status: before the first release.** `dpdp.js` is not on npm yet, and the API can change. No lawyer has reviewed this project. Installing it does not make an organisation compliant, and DPDP.js is not a registered Consent Manager.
+> **Status: early release.** The API can change before 1.0. No lawyer has reviewed this project. Installing it does not make an organisation compliant, and DPDP.js is not a registered Consent Manager.
 
 ## Quick start
 

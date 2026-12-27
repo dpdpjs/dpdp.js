@@ -236,7 +236,7 @@ The script supports Chrome and Edge 111, Firefox 115, Safari 16.4 and later. Wit
 
 If the server does not answer, the page keeps working and no purpose has consent. The state in the browser is for page logic. The proof is on the server.
 
-**Hosting the script elsewhere.** Copy `node_modules/dpdp.js/dist/dpdp.min.js` to your site, or use a CDN such as jsDelivr or unpkg after the npm release. Then name the API in the tag: `data-dpdp="/api/privacy"`. On a CDN, use a full version and the hash from `dist/integrity.json`.
+**Hosting the script elsewhere.** Copy `node_modules/dpdp.js/dist/dpdp.min.js` to your site, or use a CDN such as jsDelivr or unpkg. Then name the API in the tag: `data-dpdp="/api/privacy"`. On a CDN, use a full version and the hash from `dist/integrity.json`.
 
 ## HTTP API
 
