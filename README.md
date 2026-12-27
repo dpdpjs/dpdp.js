@@ -2,26 +2,34 @@
 
 # DPDP.js
 
-**Ask for consent on any website, and keep the proof on your own server.** Made for India's Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025.
+**A free consent banner for your website that keeps the proof on your own server.** Made for India's Digital Personal Data Protection (DPDP) Act, 2023.
 
-One npm package, one function on the server, and one script tag on the page.
+**[Try the live demo](https://dpdpjs.github.io/dpdp.js/)** · [Guide](docs/guide.md) · [Use it from a CDN](docs/cdn.md)
 
-**[Try the live demo](https://dpdpjs.github.io/dpdp.js/)**
+<img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/banner.png" alt="The banner explains each purpose and has the buttons Accept all, Reject all and Choose" width="720">
 
-> **Status: early release.** The API can change before 1.0. No lawyer has reviewed this project. Installing it does not make an organisation compliant, and DPDP.js is not a registered Consent Manager.
+It does three things:
+
+1. **Asks** visitors before you use their data.
+2. **Saves** every yes and no in your own database, with the time.
+3. **Lets people change their mind** at any time.
+
+> **Early release.** Things can change before version 1.0. No lawyer has reviewed this project. Installing it does not make an organisation compliant, and DPDP.js is not a registered Consent Manager.
 
 ## Quick start
 
-You need Node.js 22.13 or later.
+You need [Node.js](https://nodejs.org) 22.13 or later. Start in an empty folder.
+
+**1. Install it, and create a secret key.** The key signs the records. The second command saves it in a file named `.env`.
 
 ```sh
 npm install dpdp.js
+node -e "fs.appendFileSync('.env', '\nDPDP_SECRET=' + crypto.randomBytes(32).toString('hex') + '\n')"
 ```
 
-**1. The server.** This file is complete. It creates the database file and the table by itself.
+**2. Save this file as `server.mjs`.** It is a complete website with a banner.
 
 ```js
-// server.js
 import { createServer } from "node:http";
 import { createDpdp } from "dpdp.js";
 import { sqlite } from "dpdp.js/sqlite";
@@ -63,25 +71,79 @@ createServer((request, response) =>
 ).listen(3000);
 ```
 
-**2. The page.** It is the one line you see in the example:
+**3. Start it.**
+
+```sh
+node --env-file=.env server.mjs
+```
+
+Open <http://localhost:3000> and choose something. Reload the page: the banner stays away, because the server remembers your answer.
+
+Keep `.env` private and out of Git. If the key changes, visitors are asked again and old records can no longer be checked.
+
+## Make it yours
+
+Change these texts in `server.mjs`:
+
+| Text                        | What to write                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `name`, `description`       | One reason why you use data, in simple words                                   |
+| `dataItems`                 | Exactly which data you use for it                                              |
+| `title`, `summary`          | The first lines of the banner                                                  |
+| `rightsUrl`, `complaintUrl` | Pages that explain how to use rights and complain                              |
+| `contact`                   | Who answers questions about data                                               |
+| `version`                   | A new value when the meaning changes. People who said yes are then asked again |
+
+## Common tasks
+
+**Add it to an Express app**
+
+```js
+app.use(dpdp.handler);
+```
+
+Then put this tag on every page:
 
 ```html
 <script src="/api/privacy/dpdp.js" data-dpdp></script>
 ```
 
-**3. Run it.** Set `"type": "module"` in your `package.json` first.
+**Run a script only after a yes**
 
-```sh
-DPDP_SECRET=replace-this-with-32-random-characters node server.js
+```html
+<script type="text/plain" data-dpdp-purpose="analytics" src="/analytics.js"></script>
 ```
 
-Open <http://localhost:3000>. The banner asks once, and the server remembers the answer.
+**Check for a yes on the server**
 
-With Express, use `app.use(dpdp.handler)`.
+```js
+if (await dpdp.hasConsent("user_42", "analytics")) {
+  // use the data
+}
+```
 
-## Use a CDN
+`user_42` is your own ID for a person. The guide shows how to [connect people who are signed in](docs/guide.md#people-who-are-signed-in).
 
-Load the browser script from jsDelivr, and point it at your server:
+**Add your own button to change choices**
+
+```html
+<button type="button" data-dpdp-open>Privacy choices</button>
+```
+
+**Stop your other systems when someone changes their mind**
+
+```js
+createDpdp({
+  // ...
+  async onWithdraw({ userId, purpose }) {
+    if (purpose === "marketing") await mailingList.remove(userId);
+  },
+});
+```
+
+From version 0.2.0, this runs again after an error or a crash until it succeeds.
+
+**Load the browser script from a CDN**
 
 ```html
 <script
@@ -92,37 +154,34 @@ Load the browser script from jsDelivr, and point it at your server:
 ></script>
 ```
 
-The [CDN guide](docs/cdn.md) also has a page you can try in one minute without a server.
+You still need the server for the proof. The [CDN guide](docs/cdn.md) also has a page to try without one.
 
-## Check consent before you use data
+## Questions
 
-```js
-if (await dpdp.hasConsent("user_42", "analytics")) {
-  // count the visit
-}
-```
+**Is it free?** Yes, also for business use. There is no account and no paid version.
 
-## What you get
+**Where is the data?** In your own SQLite or PostgreSQL database. Nothing is sent to us.
 
-- A banner and a preference centre that work with a keyboard, a screen reader and a phone. "Accept all" and "Reject all" look the same, and nothing is switched on in advance.
-- A button to change or withdraw choices at any time, and an `onWithdraw` function to stop your other systems. It is repeated after an error or a crash.
-- A history of every grant, refusal and withdrawal, with server time and notice version. `verifyHistory` finds records that somebody changed.
-- Scripts that wait for consent, if you mark them. Other scripts are never touched.
-- SQLite and PostgreSQL. No hosted service, no telemetry and no third-party runtime packages.
+**Does it slow down my website?** The browser script is about 8 kB after compression.
 
-The browser script is about 8 kB after gzip.
+**Does it work with WordPress, Shopify or PHP?** The script tag works on any page you can edit. The part that keeps the proof needs a Node.js server under the same main domain.
 
-## Documentation
+**Does it block my other scripts?** Only the ones you mark. All others run as before.
 
-- [CDN guide](docs/cdn.md): copy-paste examples for any website
-- [Guide](docs/guide.md): options, sign-in, PostgreSQL, withdrawal, languages, styling and problems
+**Can people use it with a keyboard or a screen reader?** Yes. Automated accessibility checks run in five browser setups.
+
+**Which languages does it have?** English. You can [add your own translations](docs/guide.md#languages), also for languages written from right to left.
+
+**Something does not work?** See [problems and fixes](docs/guide.md#problems), or [open an issue](https://github.com/dpdpjs/dpdp.js/issues).
+
+## Read more
+
+- [Guide](docs/guide.md): all options, sign-in, PostgreSQL, colours and languages
 - [What the law asks, and what DPDP.js covers](docs/law.md)
-- [Security](docs/security.md): checklist and known limits
-- [Design](docs/design.md): how it works, decisions and plans
+- [Security checklist](docs/security.md): read it before you go live
+- [How it works inside](docs/design.md)
 - [Example website](examples/website)
 
-## Contributing
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems in private, as [SECURITY.md](SECURITY.md) explains.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems in private, as [SECURITY.md](SECURITY.md) explains.
-
-[Apache-2.0](LICENSE)
+License: [Apache-2.0](LICENSE)
