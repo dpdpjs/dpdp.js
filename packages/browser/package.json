@@ -1,0 +1,52 @@
+{
+  "name": "@dpdpjs/browser",
+  "version": "0.0.0",
+  "description": "Script-tag and ES module browser SDK for DPDP.js",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dpdpjs/dpdp.js.git",
+    "directory": "packages/browser"
+  },
+  "homepage": "https://github.com/dpdpjs/dpdp.js/tree/main/packages/browser#readme",
+  "bugs": "https://github.com/dpdpjs/dpdp.js/issues",
+  "keywords": [
+    "dpdp",
+    "privacy",
+    "consent",
+    "india",
+    "data-protection"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./dpdp.js": "./dist/dpdp.js",
+    "./dpdp.min.js": "./dist/dpdp.min.js",
+    "./dpdp.esm.min.js": "./dist/dpdp.esm.min.js",
+    "./integrity.json": "./dist/integrity.json",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/dpdp.min.js",
+  "jsdelivr": "./dist/dpdp.min.js",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown && node ../../scripts/integrity.mjs"
+  },
+  "dependencies": {
+    "@dpdpjs/core": "workspace:^",
+    "@dpdpjs/ui": "workspace:^"
+  }
+}

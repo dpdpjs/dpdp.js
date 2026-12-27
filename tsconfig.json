@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@dpdpjs/core": ["./packages/core/src/index.ts"],
+      "@dpdpjs/consent": ["./packages/consent/src/index.ts"],
+      "@dpdpjs/consent/http": ["./packages/consent/src/http.ts"],
+      "@dpdpjs/consent/node": ["./packages/consent/src/node.ts"],
+      "@dpdpjs/storage": ["./packages/storage/src/index.ts"],
+      "@dpdpjs/storage/testing": ["./packages/storage/src/testing.ts"],
+      "@dpdpjs/ui": ["./packages/ui/src/index.ts"],
+      "@dpdpjs/browser": ["./packages/browser/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "packages/*/tsdown.config.ts",
+    "e2e",
+    "*.config.ts"
+  ]
+}

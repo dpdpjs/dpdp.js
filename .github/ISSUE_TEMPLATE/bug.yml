@@ -1,0 +1,19 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Report security problems in private, see SECURITY.md. Do not paste personal data of real people.
+  - type: input
+    attributes: { label: Package and version }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Browser or Node.js version }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What you expected and what happened }
+    validations: { required: true }

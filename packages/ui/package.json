@@ -1,0 +1,45 @@
+{
+  "name": "@dpdpjs/ui",
+  "version": "0.0.0",
+  "description": "Accessible, framework-free consent banner and preference centre for DPDP.js",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dpdpjs/dpdp.js.git",
+    "directory": "packages/ui"
+  },
+  "homepage": "https://github.com/dpdpjs/dpdp.js/tree/main/packages/ui#readme",
+  "bugs": "https://github.com/dpdpjs/dpdp.js/issues",
+  "keywords": [
+    "dpdp",
+    "privacy",
+    "consent",
+    "india",
+    "data-protection"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "dependencies": {
+    "@dpdpjs/core": "workspace:^"
+  }
+}

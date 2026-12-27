@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - examples/*
+  - docs
+allowBuilds:
+  esbuild: true
+  tsdown: false
+minimumReleaseAgeExclude:
+  - tsdown@0.23.13
