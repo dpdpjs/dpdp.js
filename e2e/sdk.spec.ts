@@ -83,6 +83,19 @@ test("accept and reject look the same", async ({ page }) => {
   expect(await look("Accept all")).toEqual(await look("Reject all"));
 });
 
+test("accept and reject also look the same in the preference centre", async ({ page }) => {
+  await page.goto("/");
+  await banner(page).getByRole("button", { name: "Choose" }).click();
+  const look = (name: string) =>
+    dialog(page)
+      .getByRole("button", { name })
+      .evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.color, style.backgroundColor, style.fontSize, element.clientHeight];
+      });
+  expect(await look("Accept all")).toEqual(await look("Reject all"));
+});
+
 test("purposes are chosen one by one, start switched off, and can be withdrawn", async ({
   page,
 }) => {
@@ -195,7 +208,8 @@ function isFocused(page: Page, label: string) {
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`no WCAG 2.2 AA violations in the ${colorScheme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
+    // Without motion, the scan cannot measure colours in the middle of the fade.
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.goto("/");
     await expect(banner(page)).toBeVisible();
     const scan = async () =>

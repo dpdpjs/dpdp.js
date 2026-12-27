@@ -162,7 +162,7 @@ You still need the server for the proof. The [CDN guide](docs/cdn.md) also has a
 
 **Where is the data?** In your own SQLite or PostgreSQL database. Nothing is sent to us.
 
-**Does it slow down my website?** The browser script is about 8 kB after compression.
+**Does it slow down my website?** The browser script is about 9 kB after compression.
 
 **Does it work with WordPress, Shopify or PHP?** The script tag works on any page you can edit. The part that keeps the proof needs a Node.js server under the same main domain.
 

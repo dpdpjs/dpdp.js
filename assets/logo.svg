@@ -1,6 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="DPDP.js">
-  <rect width="256" height="256" rx="56" fill="#1d4ed8" />
-  <rect x="32" y="72" width="192" height="112" rx="56" fill="#fff" />
-  <circle cx="168" cy="128" r="42" fill="#1d4ed8" />
-  <path d="M149 129l13 13 26-27" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b74f6" />
+      <stop offset="1" stop-color="#1a3fc4" />
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="60" fill="url(#blue)" />
+  <path d="M77 46h45a82 82 0 0 1 0 164H77a19 19 0 0 1-19-19V65a19 19 0 0 1 19-19z" fill="#fff" />
+  <path d="M92 130l26 26 48-52" fill="none" stroke="#1d4ed8" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

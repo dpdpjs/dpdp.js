@@ -118,6 +118,17 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
     );
   }
 
+  function details(): HTMLElement {
+    const m = messages();
+    return h(
+      "div",
+      { class: "more" },
+      h("p", {}, m.withdrawInfo),
+      links(),
+      h("p", {}, h("strong", {}, `${m.contact}: `), notice.contact),
+    );
+  }
+
   function languagePicker(): HTMLElement | null {
     const translations = Object.entries(notice.translations ?? {});
     if (translations.length === 0) return null;
@@ -153,7 +164,12 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
         control,
       ),
       h("p", { id: `description-${purpose.id}` }, text.description),
-      h("p", {}, h("strong", {}, `${messages().dataItems}: `), text.dataItems.join(", ")),
+      h(
+        "p",
+        { class: "data" },
+        h("strong", {}, `${messages().dataItems}: `),
+        text.dataItems.join(", "),
+      ),
     );
   }
 
@@ -185,10 +201,12 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
         h("h2", { id: "banner-title", part: "title" }, text.title),
         h("p", {}, text.summary),
         languagePicker(),
-        ...consentPurposes.map((purpose) => purposeBlock(purpose, null)),
-        h("p", {}, m.withdrawInfo),
-        links(),
-        h("p", {}, h("strong", {}, `${m.contact}: `), notice.contact),
+        h(
+          "div",
+          { class: "purposes" },
+          ...consentPurposes.map((purpose) => purposeBlock(purpose, null)),
+        ),
+        details(),
       ),
       h(
         "div",
@@ -209,29 +227,40 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
     const m = messages();
     const text = noticeText();
     const state = options.getState();
+    // The cross is drawn with CSS, so the name comes from the label.
+    const close = button("", closePreferences, "close");
+    close.setAttribute("aria-label", m.close);
     dialog.replaceChildren(
-      button(m.close, closePreferences, "close"),
+      h(
+        "div",
+        { class: "head" },
+        h("h2", { id: "dialog-title", part: "title" }, m.preferencesTitle),
+        close,
+      ),
       h(
         "div",
         { class: "scroll", tabindex: "0", role: "group", "aria-labelledby": "dialog-title" },
-        h("h2", { id: "dialog-title", part: "title" }, m.preferencesTitle),
         h("p", {}, text.summary),
         languagePicker(),
-        ...purposes.map((purpose) => {
-          if (!needsConsent(purpose)) return purposeBlock(purpose, m.alwaysOn);
-          const input = h("input", {
-            type: "checkbox",
-            "data-purpose": purpose.id,
-            "aria-labelledby": `purpose-${purpose.id}`,
-            "aria-describedby": `description-${purpose.id}`,
-          });
-          // Off unless the person granted this purpose before.
-          input.checked = draft?.[purpose.id] ?? state?.purposes[purpose.id]?.status === "granted";
-          return purposeBlock(purpose, h("label", {}, input));
-        }),
-        h("p", {}, m.withdrawInfo),
-        links(),
-        h("p", {}, h("strong", {}, `${m.contact}: `), notice.contact),
+        h(
+          "div",
+          { class: "purposes" },
+          ...purposes.map((purpose) => {
+            if (!needsConsent(purpose))
+              return purposeBlock(purpose, h("span", { class: "badge" }, m.alwaysOn));
+            const input = h("input", {
+              type: "checkbox",
+              "data-purpose": purpose.id,
+              "aria-labelledby": `purpose-${purpose.id}`,
+              "aria-describedby": `description-${purpose.id}`,
+            });
+            // Off unless the person granted this purpose before.
+            input.checked =
+              draft?.[purpose.id] ?? state?.purposes[purpose.id]?.status === "granted";
+            return purposeBlock(purpose, h("label", {}, input));
+          }),
+        ),
+        details(),
       ),
       h(
         "div",
@@ -240,8 +269,8 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
         h(
           "div",
           { class: "actions", part: "actions" },
-          button(m.acceptAll, () => void submit(dialog, everything(true))),
-          button(m.rejectAll, () => void submit(dialog, everything(false))),
+          button(m.acceptAll, () => void submit(dialog, everything(true)), "plain"),
+          button(m.rejectAll, () => void submit(dialog, everything(false)), "plain"),
           button(m.save, () => void submit(dialog, readToggles())),
         ),
       ),
