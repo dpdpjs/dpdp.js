@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DPDP.js from a CDN</title>
+  </head>
+  <body>
+    <h1>My website</h1>
+    <p>Analytics: <strong id="analytics">off</strong></p>
+    <button type="button" data-dpdp-open>Privacy choices</button>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/dpdp.js@0.1.1/dist/dpdp.min.js"
+      integrity="sha384-mEb4rzySQlZXSkDwu5ZPGBTsaGtLbVzXTAGcZdhcmpOGEkWjHZtNwPJrPEPcFofv"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      DPDP.on("change", () => {
+        const on = DPDP.hasConsent("analytics");
+        document.getElementById("analytics").textContent = on ? "on" : "off";
+      });
+
+      // Trial only: placeholder texts, and choices stay in this tab.
+      DPDP.init({ mode: "development", purposes: ["analytics", "marketing"] });
+    </script>
+  </body>
+</html>

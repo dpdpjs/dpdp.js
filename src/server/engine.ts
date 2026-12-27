@@ -19,6 +19,10 @@ import { assertId } from "../shared/validate.js";
 
 const MAX_ATTEMPTS = 20;
 const WITHDRAW_TIMEOUT_MS = 10_000;
+/** Longer than the time limit of onWithdraw, so a retry never meets a call that still runs. */
+const RETRY_AFTER_MS = 30_000;
+const MAX_RETRY_WAIT_MS = 3_600_000;
+const PARALLEL_RETRIES = 10;
 
 export interface Withdrawal {
   userId: string;
@@ -50,6 +54,9 @@ type Draft = Pick<ConsentEvent, "type" | "purpose" | "notice">;
 export class ConsentEngine {
   readonly #options: EngineOptions;
   readonly #asked: readonly string[];
+  /** Failed retries of this process. After a restart, waiting starts from the beginning. */
+  readonly #failures = new Map<string, { count: number; next: number }>();
+  #retrying: Promise<void> | undefined;
 
   constructor(options: EngineOptions) {
     assertPrivacyConfig(options);
@@ -147,14 +154,7 @@ export class ConsentEngine {
             "idempotencyKey was already used for a different request",
           );
         }
-        const state = this.#derive(commits);
-        // Runs again because the first call may have stopped before onWithdraw finished.
-        // Purposes granted again since then are skipped.
-        await this.#reportWithdrawals(
-          userId,
-          earlier.events.filter((event) => state.purposes[event.purpose]?.status === "withdrawn"),
-        );
-        return state;
+        return this.#derive(commits);
       }
 
       const at = (this.#options.now?.() ?? new Date()).toISOString();
@@ -169,14 +169,21 @@ export class ConsentEngine {
         fingerprint,
         events,
       };
-      const commit = { ...unsigned, hash: this.#sign(unsigned, last?.hash ?? "") };
+      const commit = {
+        ...unsigned,
+        hash: this.#sign(unsigned, last?.hash ?? ""),
+        // Saved together with the withdrawal, so a crash after this point cannot lose the call.
+        pending:
+          this.#options.onWithdraw !== undefined &&
+          events.some((event) => event.type === "withdrawn"),
+      };
       try {
         await this.#options.store.append(commit);
       } catch (error) {
         if (isDpdpError(error, "STORE_CONFLICT") && attempt < MAX_ATTEMPTS) continue;
         throw error;
       }
-      await this.#reportWithdrawals(userId, events);
+      if (commit.pending) await this.#deliver(commit);
       return this.#derive([...commits, commit]);
     }
   }
@@ -193,7 +200,7 @@ export class ConsentEngine {
   }
 
   /** Lists the fields one by one, because a database may return object keys in another order. */
-  #sign(commit: Omit<ConsentCommit, "hash">, previous: string): string {
+  #sign(commit: Omit<ConsentCommit, "hash" | "pending">, previous: string): string {
     const content = [
       "history",
       previous,
@@ -259,21 +266,54 @@ export class ConsentEngine {
     }
   }
 
+  /** Calls `onWithdraw` again for withdrawals it has not finished. */
+  retryWithdrawals(): Promise<void> {
+    this.#retrying ??= this.#retry().finally(() => (this.#retrying = undefined));
+    return this.#retrying;
+  }
+
+  async #retry(): Promise<void> {
+    if (!this.#options.onWithdraw) return;
+    const now = Date.now();
+    const queue = (await this.#options.store.readPending(this.#options.tenantId ?? "default"))
+      .filter((commit) => {
+        const next = this.#failures.get(commit.hash)?.next;
+        return now >= (next ?? Date.parse(commit.events[0]?.at ?? "") + RETRY_AFTER_MS);
+      })
+      .values();
+    const worker = async () => {
+      for (const commit of queue) {
+        const state = await this.getConsent(commit.subjectId);
+        // Skips purposes the person granted again since then.
+        const open = commit.events.filter(
+          (event) => state.purposes[event.purpose]?.status === "withdrawn",
+        );
+        await this.#deliver({ ...commit, events: open });
+      }
+    };
+    await Promise.all(Array.from({ length: PARALLEL_RETRIES }, worker));
+  }
+
   /** The withdrawal is stored before this runs, so a failure here cannot undo it. */
-  async #reportWithdrawals(userId: string, events: readonly ConsentEvent[]): Promise<void> {
-    const { onWithdraw, onError } = this.#options;
+  async #deliver(commit: ConsentCommit): Promise<void> {
+    const { onWithdraw, onError, store } = this.#options;
     if (!onWithdraw) return;
-    await Promise.all(
-      events
-        .filter((event) => event.type === "withdrawn")
-        .map(async ({ purpose, at }) => {
-          try {
-            await withTimeout((signal) => onWithdraw({ userId, purpose, at }, signal));
-          } catch (error) {
-            onError?.(error);
-          }
-        }),
-    );
+    try {
+      await Promise.all(
+        commit.events
+          .filter((event) => event.type === "withdrawn")
+          .map(({ purpose, at }) =>
+            withTimeout((signal) => onWithdraw({ userId: commit.subjectId, purpose, at }, signal)),
+          ),
+      );
+      await store.markDone(commit);
+      this.#failures.delete(commit.hash);
+    } catch (error) {
+      const count = (this.#failures.get(commit.hash)?.count ?? 0) + 1;
+      const wait = Math.min(RETRY_AFTER_MS * 2 ** count, MAX_RETRY_WAIT_MS);
+      this.#failures.set(commit.hash, { count, next: Date.now() + wait });
+      onError?.(error);
+    }
   }
 }
 
@@ -297,7 +337,8 @@ async function withTimeout(run: (signal: AbortSignal) => void | Promise<void>): 
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      run(controller.signal),
+      // async, so that an error thrown before the first await also clears the timer.
+      (async () => run(controller.signal))(),
       new Promise<never>((_resolve, reject) => {
         timer = setTimeout(() => {
           const error = new Error(`onWithdraw took longer than ${WITHDRAW_TIMEOUT_MS} ms`);

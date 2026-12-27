@@ -9,6 +9,7 @@ Start with the [quick start](../README.md#quick-start). This page explains the r
 - [Scripts that wait for consent](#scripts-that-wait-for-consent)
 - [Languages](#languages)
 - [Looks](#looks)
+- [Rate limit](#rate-limit)
 - [Server reference](#server-reference)
 - [Browser reference](#browser-reference)
 - [HTTP API](#http-api)
@@ -74,9 +75,9 @@ import { postgres } from "dpdp.js/postgres";
 const store = postgres(new pg.Pool({ connectionString: process.env.DATABASE_URL }));
 ```
 
-Install `pg` yourself. The table `dpdp_consent` is created on first use. To create it in your own migration, run the SQL in `postgresSchema` and pass `{ createTable: false }`.
+Install `pg` yourself. The table `dpdp_consent` is created on first use. To create it in your own migration, run the SQL in `postgresSchema` and pass `{ createTable: false }`. Run that SQL again when you update from version 0.1.
 
-**Another database.** Write an object with `read`, `append` and `deleteSubject`, as the `ConsentStore` type describes. Then run the shared tests:
+**Another database.** Write an object with five functions, as the `ConsentStore` type describes. Then run the shared tests:
 
 ```js
 import { consentStoreContract } from "dpdp.js/testing";
@@ -110,8 +111,10 @@ createDpdp({
 ```
 
 - The withdrawal is saved first. An error in `onWithdraw` goes to `onError` and does not undo it.
-- `onWithdraw` has 10 seconds. It can run twice for one withdrawal, so make it safe to repeat.
-- It is not a queue. If the server stops at the wrong moment, the call can be missed. Always check `hasConsent` before you use the data.
+- `onWithdraw` has 10 seconds. After an error, a timeout or a crash it runs again until it succeeds. The first repeat comes after one to two minutes. Later waits grow to about one hour.
+- It can run twice for one withdrawal, so make it safe to repeat. It is skipped if the person agreed again in the meantime.
+- Still check `hasConsent` before you use the data, because a repeat can come late.
+- If your server does not keep running, call `await dpdp.retryWithdrawals()` from a scheduled job.
 
 A script that already runs in the browser cannot be unloaded. Reload the page after the withdrawal is saved:
 
@@ -184,6 +187,25 @@ For your own interface, set `ui: false`. Show the notice, then call `DPDP.update
 
 **No server yet?** `DPDP.init({ mode: "development" })` shows placeholder texts and keeps choices in the tab. Do not use it on a live site.
 
+## Rate limit
+
+One IP address can save 60 choices or withdrawals in a minute. After that, the API answers 429 and the banner asks the person to try again. Reading is not limited, and neither are calls in your own server code, such as `recordConsent`.
+
+```js
+createDpdp({
+  // ...
+  rateLimit: 120, // or false
+  getClientIp: (request) => request.headers.get("cf-connecting-ip"), // behind Cloudflare
+});
+```
+
+- **Directly on the internet:** nothing to set up.
+- **Behind your own proxy**, such as nginx on the same machine or network: the proxy must add the visitor to `X-Forwarded-For`. In nginx, use `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Without it, visitors who are not known yet are not limited.
+- **Behind a CDN:** set `getClientIp`. Otherwise many visitors share the address of the CDN and one limit. Use only a header that your CDN sets itself, and accept connections only from the CDN.
+- **With `dpdp.fetch`:** set `getClientIp`, because a web `Request` has no address.
+
+Each server process counts for itself, in memory. For one exact limit over many servers, or against large attacks, use your proxy or CDN as well.
+
 ## Server reference
 
 `createDpdp(options)`:
@@ -197,22 +219,26 @@ For your own interface, set `ui: false`. Show the notice, then call `DPDP.update
 | `onWithdraw`         |                  | See [withdrawal](#withdrawal)                           |
 | `onError`            | `console.error`  | Receives unexpected errors                              |
 | `previousVersions`   | `[]`             | Older notice versions to accept                         |
+| `rateLimit`          | `60`             | Writes per IP address and minute, or `false`            |
+| `getClientIp`        |                  | See [rate limit](#rate-limit)                           |
 | `basePath`           | `"/api/privacy"` | Address of the API                                      |
 | `allowedOrigins`     | same host        | Exact website origins, if the API has another host      |
 | `secureCookie`       | `true`           | `false` only for plain HTTP during development          |
 | `tenantId`           | `"default"`      | Keeps organisations apart. Create one instance for each |
 
-| Result                                    | What it does                                                  |
-| ----------------------------------------- | ------------------------------------------------------------- |
-| `handler(request, response, next)`        | For `node:http` and Express. Calls `next` for other addresses |
-| `fetch(request)`                          | For Node.js servers that use `Request` and `Response`         |
-| `hasConsent(userId, purpose)`             | `true` only while consent is granted                          |
-| `getConsent(userId)`                      | The status of each purpose, and `needsDecision`               |
-| `recordConsent(userId, choices, options)` | Saves choices from outside the website                        |
-| `withdraw(userId, purposes)`              | Purposes can be `"all"`                                       |
-| `getHistory(userId)`                      | All events, oldest first                                      |
-| `verifyHistory(userId)`                   | `{ valid: true }`, or `{ valid: false, brokenAt }`            |
-| `deleteUser(userId)`                      | Deletes the consent record                                    |
+| Result                                    | What it does                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| `handler(request, response, next)`        | For `node:http` and Express. Calls `next` for other addresses       |
+| `fetch(request)`                          | For Node.js servers that use `Request` and `Response`               |
+| `hasConsent(userId, purpose)`             | `true` only while consent is granted                                |
+| `getConsent(userId)`                      | The status of each purpose, and `needsDecision`                     |
+| `recordConsent(userId, choices, options)` | Saves choices from outside the website                              |
+| `withdraw(userId, purposes)`              | Purposes can be `"all"`                                             |
+| `getHistory(userId)`                      | All events, oldest first                                            |
+| `verifyHistory(userId)`                   | `{ valid: true }`, or `{ valid: false, brokenAt }`                  |
+| `deleteUser(userId)`                      | Deletes the consent record                                          |
+| `retryWithdrawals()`                      | Repeats unfinished `onWithdraw` calls now                           |
+| `close()`                                 | Stops the automatic repeats, for example before the database closes |
 
 A status is `not_asked`, `granted`, `refused` or `withdrawn`.
 
@@ -236,7 +262,7 @@ The script supports Chrome and Edge 111, Firefox 115, Safari 16.4 and later. Wit
 
 If the server does not answer, the page keeps working and no purpose has consent. The state in the browser is for page logic. The proof is on the server.
 
-**Hosting the script elsewhere.** Copy `node_modules/dpdp.js/dist/dpdp.min.js` to your site, or use a CDN such as jsDelivr or unpkg. Then name the API in the tag: `data-dpdp="/api/privacy"`. On a CDN, use a full version and the hash from `dist/integrity.json`.
+**Hosting the script elsewhere.** See the [CDN guide](cdn.md). You can also copy `node_modules/dpdp.js/dist/dpdp.min.js` to your site and name the API in the tag: `data-dpdp="/api/privacy"`.
 
 ## HTTP API
 
@@ -261,6 +287,7 @@ Log errors in the browser with `DPDP.on("error", (error) => console.log(error.co
 | No banner, `INVALID_CONFIG`         | A purpose ID or a text is wrong              | Read the message. It names the field                         |
 | `403 (FORBIDDEN_ORIGIN)`            | The website and the API have different hosts | Set `allowedOrigins`. Behind a proxy, set your public origin |
 | `409 (UNKNOWN_NOTICE)`              | The notice changed while the page was open   | Add the old version to `previousVersions`                    |
+| `RATE_LIMITED` (429)                | Too many saves from one IP address           | Behind a proxy or CDN, see [rate limit](#rate-limit)         |
 | The banner comes back on every page | The browser refused the cookie               | On `http://localhost`, set `secureCookie: false`             |
 | Everybody is asked again            | The secret changed                           | Use the same `secret` after restarts and on every server     |
 | `ALREADY_INITIALIZED`               | `init` ran twice                             | Use `data-dpdp` or `DPDP.init`, not both                     |

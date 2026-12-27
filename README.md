@@ -77,6 +77,21 @@ Open <http://localhost:3000>. The banner asks once, and the server remembers the
 
 With Express, use `app.use(dpdp.handler)`.
 
+## Use a CDN
+
+Load the browser script from jsDelivr, and point it at your server:
+
+```html
+<script
+  src="https://cdn.jsdelivr.net/npm/dpdp.js@0.1.1/dist/dpdp.min.js"
+  integrity="sha384-mEb4rzySQlZXSkDwu5ZPGBTsaGtLbVzXTAGcZdhcmpOGEkWjHZtNwPJrPEPcFofv"
+  crossorigin="anonymous"
+  data-dpdp="/api/privacy"
+></script>
+```
+
+The [CDN guide](docs/cdn.md) also has a page you can try in one minute without a server.
+
 ## Check consent before you use data
 
 ```js
@@ -88,7 +103,7 @@ if (await dpdp.hasConsent("user_42", "analytics")) {
 ## What you get
 
 - A banner and a preference centre that work with a keyboard, a screen reader and a phone. "Accept all" and "Reject all" look the same, and nothing is switched on in advance.
-- A button to change or withdraw choices at any time, and an `onWithdraw` function to stop your other systems.
+- A button to change or withdraw choices at any time, and an `onWithdraw` function to stop your other systems. It is repeated after an error or a crash.
 - A history of every grant, refusal and withdrawal, with server time and notice version. `verifyHistory` finds records that somebody changed.
 - Scripts that wait for consent, if you mark them. Other scripts are never touched.
 - SQLite and PostgreSQL. No hosted service, no telemetry and no third-party runtime packages.
@@ -97,6 +112,7 @@ The browser script is about 8 kB after gzip.
 
 ## Documentation
 
+- [CDN guide](docs/cdn.md): copy-paste examples for any website
 - [Guide](docs/guide.md): options, sign-in, PostgreSQL, withdrawal, languages, styling and problems
 - [What the law asks, and what DPDP.js covers](docs/law.md)
 - [Security](docs/security.md): checklist and known limits

@@ -2,7 +2,7 @@ import { defaultLanguage, type PrivacyConfig } from "../shared/config.js";
 import type { ConsentEvent, ConsentState, ConsentStore } from "../shared/consent.js";
 import { DpdpError } from "../shared/errors.js";
 import { ConsentEngine, type Verification, type Withdrawal } from "./engine.js";
-import { createHttpHandler, type FetchHandler, type GetUserId } from "./http.js";
+import { createHttpHandler, type FetchHandler, type GetClientIp, type GetUserId } from "./http.js";
 import { visitorCookie } from "./identity.js";
 import { toNodeHandler, type NodeHandler } from "./node.js";
 
@@ -18,7 +18,9 @@ export type {
 } from "../shared/consent.js";
 export { DpdpError, isDpdpError, type DpdpErrorCode } from "../shared/errors.js";
 export { memory } from "../stores/memory.js";
-export type { FetchHandler, GetUserId, NodeHandler, Verification, Withdrawal };
+export type { FetchHandler, GetClientIp, GetUserId, NodeHandler, Verification, Withdrawal };
+
+const RETRY_INTERVAL_MS = 60_000;
 
 export interface DpdpOptions extends PrivacyConfig {
   /** `sqlite("consent.db")`, `postgres(pool)`, `memory()` or your own store. */
@@ -34,8 +36,8 @@ export interface DpdpOptions extends PrivacyConfig {
    */
   getUserId?: GetUserId;
   /**
-   * Runs after a withdrawal is stored. Stop the processing here. It can run twice for one
-   * withdrawal, and it has 10 seconds.
+   * Runs after a withdrawal is stored. Stop the processing here. It has 10 seconds. After an error
+   * or a crash it runs again until it succeeds, so make it safe to repeat.
    */
   onWithdraw?: (withdrawal: Withdrawal, signal: AbortSignal) => void | Promise<void>;
   /** Receives unexpected errors and errors from `onWithdraw`. Default: `console.error`. */
@@ -46,6 +48,16 @@ export interface DpdpOptions extends PrivacyConfig {
   basePath?: string;
   /** Needed when the website and this server have different hosts. */
   allowedOrigins?: readonly string[];
+  /**
+   * Saved choices and withdrawals that one IP address may send in a minute. `false` turns the
+   * limit off. Default: 60.
+   */
+  rateLimit?: number | false;
+  /**
+   * Returns the visitor's IP address. Needed behind a CDN such as Cloudflare, for example
+   * `(request) => request.headers.get("cf-connecting-ip")`.
+   */
+  getClientIp?: GetClientIp;
   /** Set to `false` only for plain HTTP during development. Default: `true`. */
   secureCookie?: boolean;
   /** Keeps organisations apart in one store. Create one instance for each. */
@@ -77,6 +89,13 @@ export interface Dpdp {
   verifyHistory(userId: string): Promise<Verification>;
   /** Deletes the consent record, which is also your proof of consent. */
   deleteUser(userId: string): Promise<void>;
+  /**
+   * Calls `onWithdraw` again where it failed or was interrupted. A running server does this every
+   * minute. Call it from a scheduled job if your server does not keep running.
+   */
+  retryWithdrawals(): Promise<void>;
+  /** Stops the retries, for example before you close the database. */
+  close(): void;
 }
 
 export interface RecordOptions {
@@ -99,7 +118,10 @@ export function createDpdp(options: DpdpOptions): Dpdp {
   if (!/^(\/[\w.~-]+)+$/.test(basePath)) {
     throw new DpdpError("INVALID_CONFIG", 'basePath must look like "/api/privacy"');
   }
-  const { purposes, notice } = options;
+  const { purposes, notice, rateLimit = 60 } = options;
+  if (rateLimit !== false && !(Number.isInteger(rateLimit) && rateLimit > 0)) {
+    throw new DpdpError("INVALID_CONFIG", "rateLimit must be a whole number above 0, or false");
+  }
   const fetch = createHttpHandler({
     engine,
     config: { purposes, notice },
@@ -107,8 +129,17 @@ export function createDpdp(options: DpdpOptions): Dpdp {
     visitor: visitorCookie(options.secret, options.secureCookie !== false),
     getUserId: options.getUserId,
     allowedOrigins: options.allowedOrigins,
+    rateLimit,
+    getClientIp: options.getClientIp,
     onError,
   });
+  const retry = () => void engine.retryWithdrawals().catch(onError);
+  let timer: ReturnType<typeof setInterval> | undefined;
+  if (options.onWithdraw) {
+    // unref, so that this timer alone does not keep the process running.
+    timer = setInterval(retry, RETRY_INTERVAL_MS).unref();
+    retry();
+  }
   return {
     handler: toNodeHandler(fetch, basePath),
     fetch,
@@ -126,5 +157,7 @@ export function createDpdp(options: DpdpOptions): Dpdp {
     getHistory: (userId) => engine.getHistory(userId),
     verifyHistory: (userId) => engine.verifyHistory(userId),
     deleteUser: (userId) => engine.deleteUser(userId),
+    retryWithdrawals: () => engine.retryWithdrawals(),
+    close: () => clearInterval(timer),
   };
 }

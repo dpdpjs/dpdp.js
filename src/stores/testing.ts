@@ -18,6 +18,7 @@ function commit(sequence: number, overrides: Partial<ConsentCommit> = {}): Conse
     idempotencyKey: `key-${sequence}`,
     fingerprint: `{"n":${sequence}}`,
     hash: `hash-${sequence}`,
+    pending: false,
     events: [
       {
         type: "granted",
@@ -99,6 +100,20 @@ export function consentStoreContract(
       await store.append(commit(1, { tenantId: "t2" }));
       await store.append(commit(1, { subjectId: "s2" }));
       check((await store.read(scope)).length === 1, "scopes are mixed");
+    }),
+    define("lists pending commits of one tenant until they are done", async (store) => {
+      await store.append(commit(1, { pending: true }));
+      await store.append(commit(2));
+      await store.append(commit(1, { subjectId: "s2", pending: true }));
+      await store.append(commit(1, { tenantId: "t2", pending: true }));
+      const pending = async () =>
+        (await store.readPending("t1")).map((entry) => `${entry.subjectId} ${entry.sequence}`);
+      check((await pending()).sort().join() === "s1 1,s2 1", "wrong pending commits");
+      await store.markDone({ ...scope, sequence: 1 });
+      await store.markDone({ ...scope, sequence: 99 });
+      check((await pending()).join() === "s2 1", "markDone changed the wrong commit");
+      check((await store.read(scope))[0]?.pending === false, "pending is still set");
+      check((await store.readPending("t2")).length === 1, "another tenant was changed");
     }),
     define("deletes one subject only", async (store) => {
       await store.append(commit(1));

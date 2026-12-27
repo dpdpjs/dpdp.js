@@ -20,6 +20,17 @@ export function memory(): ConsentStore {
       subjects.set(keyOf(commit), [...existing, structuredClone(commit)]);
       return Promise.resolve();
     },
+    readPending(tenantId) {
+      const commits = [...subjects.values()].flat();
+      return Promise.resolve(
+        structuredClone(commits.filter((entry) => entry.pending && entry.tenantId === tenantId)),
+      );
+    },
+    markDone(commit) {
+      const entry = subjects.get(keyOf(commit))?.find((e) => e.sequence === commit.sequence);
+      if (entry) entry.pending = false;
+      return Promise.resolve();
+    },
     deleteSubject(scope) {
       subjects.delete(keyOf(scope));
       return Promise.resolve();

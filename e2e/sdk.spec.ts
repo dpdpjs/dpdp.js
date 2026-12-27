@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 
@@ -279,6 +280,22 @@ test("one script tag is enough, also with defer in the head", async ({ page }) =
   await expect(launcher(page)).toBeVisible();
   await page.evaluate(() => (window as unknown as Sdk).DPDP.destroy());
   await expect(page.locator("[data-dpdp-ui]")).toHaveCount(0);
+});
+
+test("the CDN example page works without a server", async ({ page }) => {
+  // Uses the local build, so the hash of the published file is left out.
+  await page.route("https://cdn.jsdelivr.net/**", (route) =>
+    route.fulfill({ path: "dist/dpdp.min.js", contentType: "text/javascript" }),
+  );
+  const html = readFileSync("examples/cdn/index.html", "utf8");
+  await customPage(page, html.replace(/integrity="[^"]+"\s+crossorigin="anonymous"/, ""));
+  await page
+    .getByRole("region", { name: "Development notice" })
+    .getByRole("button", { name: "Accept all" })
+    .click();
+  await expect(analytics(page)).toHaveText("on");
+  await page.getByRole("button", { name: "Privacy choices", exact: true }).first().click();
+  await expect(dialog(page)).toBeVisible();
 });
 
 test("markup in the server config is shown as text", async ({ page }) => {

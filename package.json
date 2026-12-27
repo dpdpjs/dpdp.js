@@ -67,7 +67,7 @@
     "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints dpdp.min.js",
     "example": "node examples/website/server.mjs",
     "changeset": "changeset",
-    "version-packages": "changeset version",
+    "version-packages": "changeset version && npm run build && node scripts/cdn-version.mjs",
     "release": "npm run build && changeset publish"
   },
   "devDependencies": {

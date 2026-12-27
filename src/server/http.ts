@@ -5,6 +5,7 @@ import { DpdpError, isDpdpError, type DpdpErrorCode } from "../shared/errors.js"
 import { isRecord } from "../shared/validate.js";
 import type { ConsentEngine } from "./engine.js";
 import type { VisitorCookie } from "./identity.js";
+import { clientIp, clientKey, rateLimiter } from "./rate-limit.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -25,6 +26,11 @@ export type GetUserId = (
   nodeRequest?: IncomingMessage,
 ) => string | null | undefined | Promise<string | null | undefined>;
 
+export type GetClientIp = (
+  request: Request,
+  nodeRequest?: IncomingMessage,
+) => string | null | undefined;
+
 export interface HttpOptions {
   engine: ConsentEngine;
   config: PrivacyConfig;
@@ -32,6 +38,9 @@ export interface HttpOptions {
   visitor: VisitorCookie;
   getUserId?: GetUserId;
   allowedOrigins?: readonly string[];
+  /** Writes per client and minute, or `false`. */
+  rateLimit: number | false;
+  getClientIp?: GetClientIp;
   onError?: (error: unknown) => void;
 }
 
@@ -53,6 +62,17 @@ export function createHttpHandler(options: HttpOptions): FetchHandler {
       'allowedOrigins must hold exact origins such as "https://example.com"; "*" is not supported',
     );
   }
+
+  const limit = options.rateLimit === false ? undefined : rateLimiter(options.rateLimit);
+
+  /** Without an address, the person is counted. A new visitor without an address is not. */
+  const clientOf = (request: Request, known: string | null, nodeRequest?: IncomingMessage) => {
+    const ip = options.getClientIp
+      ? options.getClientIp(request, nodeRequest)
+      : clientIp(nodeRequest);
+    if (ip) return `ip ${clientKey(ip)}`;
+    return known === null ? null : `id ${known}`;
+  };
 
   const isAllowed = (origin: string, request: Request) => {
     if (allowedOrigins) return allowedOrigins.includes(origin);
@@ -94,6 +114,13 @@ export function createHttpHandler(options: HttpOptions): FetchHandler {
     const origin = request.headers.get("origin");
     if (origin === null || !isAllowed(origin, request)) {
       throw new DpdpError("FORBIDDEN_ORIGIN", "origin is not allowed");
+    }
+    const client = limit && clientOf(request, known, nodeRequest);
+    const wait = client ? limit(client) : 0;
+    if (wait > 0) {
+      const response = failure(429, "RATE_LIMITED", "too many requests, try again later");
+      response.headers.set("retry-after", String(wait));
+      return response;
     }
     const { choices, notice, purposes, idempotencyKey } = await readJson(request);
     if (typeof idempotencyKey !== "string") {

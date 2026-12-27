@@ -30,6 +30,8 @@ export interface ConsentCommit extends SubjectScope {
   events: readonly ConsentEvent[];
   /** Signature over this commit and the `hash` before it. */
   hash: string;
+  /** `true` until `onWithdraw` has finished for the withdrawals in this commit. Not signed. */
+  pending: boolean;
 }
 
 export interface PurposeConsent {
@@ -53,6 +55,10 @@ export interface ConsentStore {
   /** All commits of one subject, in rising `sequence` order. */
   read(scope: SubjectScope): Promise<readonly ConsentCommit[]>;
   append(commit: ConsentCommit): Promise<void>;
+  /** All commits of one tenant with `pending: true`, in any order. */
+  readPending(tenantId: string): Promise<readonly ConsentCommit[]>;
+  /** Sets `pending` to `false`. Does nothing when the commit is gone. */
+  markDone(commit: SubjectScope & Pick<ConsentCommit, "sequence">): Promise<void>;
   /** Removes all commits of one subject. */
   deleteSubject(scope: SubjectScope): Promise<void>;
 }

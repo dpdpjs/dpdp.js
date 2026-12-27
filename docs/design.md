@@ -7,21 +7,22 @@
 3. The server checks the origin, the content type and the size. It finds the person with `getUserId` or the cookie.
 4. The engine reads the person's records, works out what changed and adds one record.
 5. If another request was faster, the store reports a conflict and step 4 starts again.
-6. `onWithdraw` runs for withdrawals.
+6. `onWithdraw` runs for withdrawals. The record stays marked as pending until it succeeds.
 7. The browser gets the new state. Only now does `hasConsent` return `true`.
 
 ## Records
 
 One operation is one record. The status is never stored: it is calculated from the records.
 
-| Field                   | Meaning                                                       |
-| ----------------------- | ------------------------------------------------------------- |
-| `tenantId`, `subjectId` | Whose record                                                  |
-| `sequence`              | 1, 2, 3 and so on for each person. Unique                     |
-| `idempotencyKey`        | Unique for each person. A repeated request is recorded once   |
-| `fingerprint`           | The request, to notice a key that is used for something else  |
-| `events`                | `type`, `purpose`, `notice`, `at` and `source` of each change |
-| `hash`                  | Signature over this record and the `hash` before it           |
+| Field                   | Meaning                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `tenantId`, `subjectId` | Whose record                                                                                     |
+| `sequence`              | 1, 2, 3 and so on for each person. Unique                                                        |
+| `idempotencyKey`        | Unique for each person. A repeated request is recorded once                                      |
+| `fingerprint`           | The request, to notice a key that is used for something else                                     |
+| `events`                | `type`, `purpose`, `notice`, `at` and `source` of each change                                    |
+| `hash`                  | Signature over this record and the `hash` before it                                              |
+| `pending`               | `true` until `onWithdraw` succeeded. The server looks for these records every minute. Not signed |
 
 A request that changes nothing is stored too. Without that, a late copy of an old "accept" could overwrite a newer withdrawal.
 
@@ -53,6 +54,5 @@ DPDP.js does one job: consent on websites, with proof on your server. Data maps,
 Possible next steps:
 
 - Reviewed translations
-- Reliable delivery of withdrawals to other systems
 - A review by a security expert who did not write the code
 - A test with people who use screen readers. Only automated checks have run

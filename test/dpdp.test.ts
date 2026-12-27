@@ -9,7 +9,9 @@ function setup(options: Partial<DpdpOptions> = {}) {
   return { store, dpdp: createDpdp({ ...config, secret, store, ...options }) };
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => void vi.useRealTimers());
+
+const MINUTE = 60_000;
 
 describe("choices", () => {
   it("starts with no consent and asks for every purpose that needs it", async () => {
@@ -177,17 +179,79 @@ describe("withdrawal", () => {
     expect(await dpdp.hasConsent("u1", "marketing")).toBe(false);
   });
 
-  it("calls onWithdraw again on a retry, except after a new grant", async () => {
+  it("runs onWithdraw after a crash, when the server starts again", async () => {
+    vi.useFakeTimers();
+    const store = memory();
+    // The process ends while onWithdraw runs, so the call never finishes.
+    const crashed = createDpdp({
+      ...config,
+      secret,
+      store,
+      onWithdraw: () => new Promise(() => undefined),
+    });
+    await crashed.recordConsent("u1", both);
+    void crashed.withdraw("u1", ["marketing"]);
+    await vi.advanceTimersByTimeAsync(1);
+    crashed.close();
+    expect((await store.read(all)).at(-1)?.pending).toBe(true);
+
+    vi.setSystemTime(Date.now() + MINUTE);
     const onWithdraw = vi.fn();
-    const { dpdp } = setup({ onWithdraw });
-    const retry = () => dpdp.withdraw("u1", ["marketing"], { idempotencyKey: "w1" });
+    const { dpdp } = setup({ store, onWithdraw });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onWithdraw).toHaveBeenCalledTimes(1);
+    expect(onWithdraw.mock.calls[0]?.[0]).toMatchObject({ userId: "u1", purpose: "marketing" });
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    expect(onWithdraw).toHaveBeenCalledTimes(1);
+    expect(await dpdp.verifyHistory("u1")).toEqual({ valid: true });
+    dpdp.close();
+  });
+
+  it("repeats a failed onWithdraw with longer waits until it succeeds", async () => {
+    vi.useFakeTimers();
+    let broken = true;
+    const onWithdraw = vi.fn(() => {
+      if (broken) throw new Error("mail is down");
+    });
+    const { dpdp, store } = setup({ onWithdraw, onError: () => undefined });
     await dpdp.recordConsent("u1", both);
-    await retry();
-    await retry();
-    expect(onWithdraw).toHaveBeenCalledTimes(2);
+    await dpdp.withdraw("u1", ["marketing"]);
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
+    const tries = onWithdraw.mock.calls.length;
+    expect(tries).toBeGreaterThan(4);
+    expect(tries).toBeLessThan(10);
+    broken = false;
+    await vi.advanceTimersByTimeAsync(61 * MINUTE);
+    expect(onWithdraw).toHaveBeenCalledTimes(tries + 1);
+    expect(await store.readPending("default")).toEqual([]);
+    dpdp.close();
+  });
+
+  it("skips the repeat when the person agreed again", async () => {
+    vi.useFakeTimers();
+    const onWithdraw = vi.fn(() => Promise.reject(new Error("mail is down")));
+    const { dpdp, store } = setup({ onWithdraw, onError: () => undefined });
     await dpdp.recordConsent("u1", both);
-    await retry();
-    expect(onWithdraw).toHaveBeenCalledTimes(2);
+    await dpdp.withdraw("u1", ["marketing"]);
+    await dpdp.recordConsent("u1", both);
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    expect(onWithdraw).toHaveBeenCalledTimes(1);
+    expect(await store.readPending("default")).toEqual([]);
+    dpdp.close();
+  });
+
+  it("reports a storage error during a repeat and tries again later", async () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    const store = memory();
+    const readPending = vi
+      .fn((tenantId: string) => store.readPending(tenantId))
+      .mockRejectedValueOnce(new Error("no database"));
+    const { dpdp } = setup({ store: { ...store, readPending }, onError, onWithdraw: vi.fn() });
+    await vi.advanceTimersByTimeAsync(MINUTE + 1);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(readPending).toHaveBeenCalledTimes(2);
+    dpdp.close();
   });
 
   it("stops waiting for onWithdraw after 10 seconds", async () => {
@@ -235,6 +299,8 @@ describe("options", () => {
     [{ secret: undefined as unknown as string }, "32 characters"],
     [{ basePath: "api/" }, "basePath"],
     [{ allowedOrigins: ["*"] }, "exact origins"],
+    [{ rateLimit: 0 }, "rateLimit"],
+    [{ rateLimit: 1.5 }, "rateLimit"],
   ])("rejects %j", (options, message) => {
     expect(() => setup(options)).toThrow(message);
   });

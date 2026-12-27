@@ -10,6 +10,7 @@ export type DpdpErrorCode =
   | "ALREADY_INITIALIZED"
   | "UNAUTHENTICATED"
   | "FORBIDDEN_ORIGIN"
+  | "RATE_LIMITED"
   | "NETWORK"
   | "BACKEND";
 

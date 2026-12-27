@@ -1,10 +1,11 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDpdp, memory } from "../src/server/index.js";
+import { createDpdp, memory, type ConsentStore } from "../src/server/index.js";
 import { postgres, type PostgresClient } from "../src/stores/postgres.js";
 import { sqlite } from "../src/stores/sqlite.js";
 import { consentStoreContract } from "../src/stores/testing.js";
@@ -37,6 +38,47 @@ describe("sqlite", () => {
   });
 });
 
+/** The table that version 0.1 created. */
+const oldTable = (json: string) => `CREATE TABLE dpdp_consent (
+  tenant_id text NOT NULL, subject_id text NOT NULL, sequence integer NOT NULL,
+  idempotency_key text NOT NULL, fingerprint text NOT NULL, events ${json} NOT NULL,
+  hash text NOT NULL, PRIMARY KEY (tenant_id, subject_id, sequence),
+  UNIQUE (tenant_id, subject_id, idempotency_key))`;
+const oldEvents = JSON.stringify([
+  {
+    type: "granted",
+    purpose: "analytics",
+    notice: { version: "2", language: "en" },
+    at: "2027-01-01T00:00:00.000Z",
+    source: "web",
+  },
+]);
+const oldRow = `INSERT INTO dpdp_consent
+  VALUES ('default', 'u1', 1, 'k1', 'f', '${oldEvents}', 'h')`;
+
+async function checkUpgrade(store: ConsentStore) {
+  const dpdp = createDpdp({ ...config, secret, store });
+  expect(await dpdp.hasConsent("u1", "analytics")).toBe(true);
+  await dpdp.withdraw("u1", "all");
+  expect((await store.read({ tenantId: "default", subjectId: "u1" })).length).toBe(2);
+  expect(await store.readPending("default")).toEqual([]);
+}
+
+it("sqlite upgrades a table from version 0.1", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "dpdp-"));
+  const path = join(folder, "consent.db");
+  try {
+    const old = new DatabaseSync(path);
+    old.exec(`${oldTable("text")} STRICT; ${oldRow}`);
+    old.close();
+    const store = sqlite(path);
+    await checkUpgrade(store);
+    store.close();
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 function postgresTests(connect: () => PostgresClient) {
   for (const { name, run } of consentStoreContract(async () => {
     await connect().query("DROP TABLE IF EXISTS dpdp_consent");
@@ -44,6 +86,13 @@ function postgresTests(connect: () => PostgresClient) {
   })) {
     it(name, run);
   }
+
+  it("upgrades a table from version 0.1", async () => {
+    await connect().query("DROP TABLE IF EXISTS dpdp_consent");
+    await connect().query(oldTable("jsonb"));
+    await connect().query(oldRow);
+    await checkUpgrade(postgres(connect()));
+  });
 
   it("verifies a history whose JSON keys PostgreSQL reordered", async () => {
     await connect().query("DROP TABLE IF EXISTS dpdp_consent");
