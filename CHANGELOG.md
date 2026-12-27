@@ -1,5 +1,11 @@
 # dpdp.js
 
+## 0.4.1
+
+### Patch Changes
+
+- bcc36e3: The banner is much lower: smaller text, one line for each purpose and one line for the links.
+
 ## 0.4.0
 
 ### Minor Changes
