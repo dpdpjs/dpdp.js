@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo.svg" alt="" width="96" height="96">
+
 # DPDP.js
 
 **Ask for consent on any website, and keep the proof on your own server.** Made for India's Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025.
