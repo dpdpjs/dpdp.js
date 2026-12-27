@@ -1,6 +1,4 @@
 dist
-pnpm-lock.yaml
 LICENSE
-docs/.vitepress/cache
-docs/.vitepress/dist
 .changeset/*.md
+package-lock.json

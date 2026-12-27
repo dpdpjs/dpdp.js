@@ -29,7 +29,7 @@ async function customPage(page: Page, html: string) {
 }
 
 interface Sdk {
-  DPDP: typeof import("@dpdpjs/browser");
+  DPDP: typeof import("../src/browser/index.js");
 }
 
 test("the banner asks, and nothing optional runs before a choice", async ({ page, context }) => {
@@ -51,7 +51,7 @@ test("accept is saved on the server and survives a reload", async ({ page, conte
   await expect(analytics(page)).toHaveText("running");
   await expect(marketing(page)).toHaveText("yes");
   const [cookie] = await context.cookies();
-  expect(cookie).toMatchObject({ name: "dpdp_subject", httpOnly: true, sameSite: "Lax" });
+  expect(cookie).toMatchObject({ name: "dpdp_visitor", httpOnly: true, sameSite: "Lax" });
   const stored = await page.evaluate(() => localStorage.length + sessionStorage.length);
   expect(stored).toBe(0);
 
@@ -106,7 +106,7 @@ test("purposes are chosen one by one, start switched off, and can be withdrawn",
 
   const history = await page.evaluate(() =>
     (window as unknown as Sdk).DPDP.getHistory().then((entries) =>
-      entries.map((entry) => `${entry.purposeId} ${entry.type}`),
+      entries.map((entry) => `${entry.purpose} ${entry.type}`),
     ),
   );
   expect(history).toEqual(["analytics refused", "marketing granted", "marketing withdrawn"]);
@@ -126,7 +126,7 @@ test("a failed save keeps the interface open and a retry works", async ({ page }
 });
 
 test("a dead backend leaves the page usable and grants nothing", async ({ page }) => {
-  await page.route("**/api/privacy/**", (route) => route.fulfill({ status: 503, body: "down" }));
+  await page.route(/\/api\/privacy\/con/, (route) => route.fulfill({ status: 503, body: "down" }));
   await page.goto("/");
   await expect
     .poll(() => page.evaluate(() => (window as unknown as Sdk).DPDP.getConsent().status))
@@ -227,7 +227,7 @@ test("the documented inline script tag works in development mode", async ({ page
   await customPage(
     page,
     `<!doctype html><html lang="en"><head><title>t</title>
-     <script src="/assets/dpdp.min.js"></script>
+     <script src="/api/privacy/dpdp.js"></script>
      <script>DPDP.init({ mode: "development", purposes: ["analytics", "marketing"] });</script>
      </head><body><h1>My Website</h1></body></html>`,
   );
@@ -244,7 +244,7 @@ test("the documented inline script tag works in development mode", async ({ page
 test("the documented reload after a withdrawal waits for the save", async ({ page }) => {
   await customPage(
     page,
-    `<!doctype html><title>t</title><script src="/assets/dpdp.min.js"></script><script>
+    `<!doctype html><title>t</title><script src="/api/privacy/dpdp.js"></script><script>
       let ran = false;
       DPDP.on("change", ({ pending }) => {
         if (DPDP.hasConsent("analytics")) ran = true;
@@ -269,16 +269,14 @@ test("the documented reload after a withdrawal waits for the save", async ({ pag
     .toBe("withdrawn");
 });
 
-test("the ES module build works, and destroy removes the interface", async ({ page }) => {
+test("one script tag is enough, also with defer in the head", async ({ page }) => {
   await customPage(
     page,
-    `<!doctype html><title>t</title><script type="module">
-      import * as DPDP from "/assets/dpdp.esm.min.js";
-      window.DPDP = DPDP;
-      await DPDP.init({ apiUrl: "/api/privacy" });
-    </script>`,
+    `<!doctype html><html lang="en"><head><title>t</title>
+     <script src="/api/privacy/dpdp.js" data-dpdp defer></script></head><body></body></html>`,
   );
-  await expect(banner(page)).toBeVisible();
+  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await expect(launcher(page)).toBeVisible();
   await page.evaluate(() => (window as unknown as Sdk).DPDP.destroy());
   await expect(page.locator("[data-dpdp-ui]")).toHaveCount(0);
 });
@@ -304,8 +302,8 @@ test("markup in the server config is shown as text", async ({ page }) => {
 test("a javascript: link in the server config stops the interface", async ({ page }) => {
   await page.route("**/api/privacy/config", async (route) => {
     const response = await route.fetch();
-    const config = (await response.json()) as { notice: { links: Record<string, string> } };
-    config.notice.links.rights = "javascript:alert(1)";
+    const config = (await response.json()) as { notice: Record<string, string> };
+    config.notice.rightsUrl = "javascript:alert(1)";
     await route.fulfill({ response, json: config });
   });
   await page.goto("/");

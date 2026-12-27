@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "docs/.vitepress/**", "test-results/**", "playwright-report/**"],
+    ignores: ["**/dist/**", "test-results/**", "playwright-report/**"],
   },
   js.configs.recommended,
   {

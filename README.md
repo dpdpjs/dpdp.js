@@ -1,70 +1,108 @@
 # DPDP.js
 
-**Build privacy into your applications.** Open-source privacy libraries for JavaScript developers, made for India's Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025.
+**Ask for consent on any website, and keep the proof on your own server.** Made for India's Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025.
 
-DPDP.js asks people for consent, records the answer on your own server, and lets them withdraw it as easily as they gave it. Use the npm packages in an application, or one script tag on any website.
+One npm package, one function on the server, and one script tag on the page.
 
-> **Status: before the first release.** Nothing is on npm yet, and the API can change. No lawyer has reviewed this project. Installing it does not make an organisation compliant, and DPDP.js is not a registered Consent Manager.
+> **Status: before the first release.** `dpdp.js` is not on npm yet, and the API can change. No lawyer has reviewed this project. Installing it does not make an organisation compliant, and DPDP.js is not a registered Consent Manager.
 
-## What it does
+## Quick start
 
-- Shows a consent banner and a preference centre that work with a keyboard, a screen reader and a phone. "Accept all" and "Reject all" look the same, and nothing is switched on in advance.
-- Records grants, refusals and withdrawals as an append-only history with server time and the notice version the person saw.
-- Holds back the scripts you mark until their purpose has consent. It never touches a script you did not mark.
-- Tells your other systems about a withdrawal through handlers you write.
-- Runs on your server and your database. No hosted service, no telemetry and no third-party requests.
-
-## Try it
-
-You need Node.js 22.18 or later and pnpm 12.
+You need Node.js 22.13 or later.
 
 ```sh
-git clone https://github.com/dpdpjs/dpdp.js.git
-cd dpdp.js
-pnpm install
-pnpm build
-pnpm example
+npm install dpdp.js
 ```
 
-Open <http://localhost:4173>. Your choices are stored in a SQLite file, so they are still there after you restart the server.
+**1. The server.** This file is complete. It creates the database file and the table by itself.
 
-## Add it to a website
+```js
+// server.js
+import { createServer } from "node:http";
+import { createDpdp } from "dpdp.js";
+import { sqlite } from "dpdp.js/sqlite";
+
+const dpdp = createDpdp({
+  store: sqlite("consent.db"),
+  secret: process.env.DPDP_SECRET, // 32 or more random characters
+  secureCookie: process.env.NODE_ENV === "production", // false only on http://localhost
+  purposes: [
+    {
+      id: "analytics",
+      name: "Analytics",
+      description: "We count visits to learn which pages need work.",
+      dataItems: ["Pages you open", "Device type"],
+    },
+  ],
+  notice: {
+    version: "2027-01",
+    title: "Your privacy choices",
+    summary: "We ask for your consent for the purposes below. You can say no.",
+    rightsUrl: "/privacy#rights",
+    complaintUrl: "/privacy#complaint",
+    contact: "privacy@example.com",
+  },
+});
+
+const page = `<!doctype html>
+<html lang="en">
+  <title>My website</title>
+  <h1>My website</h1>
+  <script src="/api/privacy/dpdp.js" data-dpdp></script>
+</html>`;
+
+createServer((request, response) =>
+  dpdp.handler(request, response, () => {
+    response.setHeader("content-type", "text/html; charset=utf-8");
+    response.end(page);
+  }),
+).listen(3000);
+```
+
+**2. The page.** It is the one line you see in the example:
 
 ```html
-<script src="/assets/dpdp.min.js"></script>
-<script>
-  DPDP.init({ apiUrl: "/api/privacy" });
-</script>
+<script src="/api/privacy/dpdp.js" data-dpdp></script>
 ```
 
-The script is about 8.5 kB after gzip and has no dependencies. It reads your purposes and your notice from the server. The [quick start](docs/guides/quick-start.md) sets up both sides.
+**3. Run it.** Set `"type": "module"` in your `package.json` first.
 
-## Packages
+```sh
+DPDP_SECRET=replace-this-with-32-random-characters node server.js
+```
 
-| Package                               | What it is for                                                    |
-| ------------------------------------- | ----------------------------------------------------------------- |
-| [`@dpdpjs/browser`](packages/browser) | Script-tag and ES module SDK for any website                      |
-| [`@dpdpjs/ui`](packages/ui)           | The banner and preference centre, without a framework             |
-| [`@dpdpjs/consent`](packages/consent) | Consent engine, HTTP handler and Node.js listener for your server |
-| [`@dpdpjs/storage`](packages/storage) | In-memory store, and tests for the store you write                |
-| [`@dpdpjs/core`](packages/core)       | Shared types, validation, errors and storage contracts            |
+Open <http://localhost:3000>. The banner asks once, and the server remembers the answer.
 
-PostgreSQL, React, Next.js, Express, notice, audit, rights and retention packages are planned. The [roadmap](docs/architecture/roadmap.md) lists them in order.
+With Express, use `app.use(dpdp.handler)`.
+
+## Check consent before you use data
+
+```js
+if (await dpdp.hasConsent("user_42", "analytics")) {
+  // count the visit
+}
+```
+
+## What you get
+
+- A banner and a preference centre that work with a keyboard, a screen reader and a phone. "Accept all" and "Reject all" look the same, and nothing is switched on in advance.
+- A button to change or withdraw choices at any time, and an `onWithdraw` function to stop your other systems.
+- A history of every grant, refusal and withdrawal, with server time and notice version. `verifyHistory` finds records that somebody changed.
+- Scripts that wait for consent, if you mark them. Other scripts are never touched.
+- SQLite and PostgreSQL. No hosted service, no telemetry and no third-party runtime packages.
+
+The browser script is about 8 kB after gzip.
 
 ## Documentation
 
-- [Introduction](docs/guides/introduction.md) and [quick start](docs/guides/quick-start.md)
-- [Browser SDK](docs/browser-sdk/index.md), [customisation](docs/browser-sdk/customisation.md) and [self-hosting or a CDN](docs/browser-sdk/distribution.md)
-- [Consent](docs/guides/consent.md), [withdrawal](docs/guides/withdrawal.md) and [storage adapters](docs/guides/storage-adapters.md)
-- [API reference](docs/api-reference/index.md) and [troubleshooting](docs/guides/troubleshooting.md)
-- [What the law asks and what DPDP.js covers](docs/regulatory-mapping/index.md)
-- [Security guide](docs/security/index.md) and [threat model](docs/security/threat-model.md)
-- [Architecture](docs/architecture/index.md)
+- [Guide](docs/guide.md): options, sign-in, PostgreSQL, withdrawal, languages, styling and problems
+- [What the law asks, and what DPDP.js covers](docs/law.md)
+- [Security](docs/security.md): checklist and known limits
+- [Design](docs/design.md): how it works, decisions and plans
+- [Example website](examples/website)
 
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems in private, as [SECURITY.md](SECURITY.md) explains.
-
-## License
 
 [Apache-2.0](LICENSE)

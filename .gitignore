@@ -3,9 +3,9 @@ dist/
 coverage/
 test-results/
 playwright-report/
-docs/.vitepress/cache/
-docs/.vitepress/dist/
 *.sqlite
 *.sqlite-*
 *.tgz
 .env
+*.db
+*.db-*

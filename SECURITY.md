@@ -20,4 +20,4 @@ Until 1.0, only the latest release gets security fixes.
 - Consent that counts as granted without a server record
 - Secrets or personal data in the browser files or in logs
 
-The [threat model](docs/security/threat-model.md) lists known limits.
+The [security page](docs/security.md) lists known limits.

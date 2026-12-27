@@ -17,7 +17,7 @@ export default defineConfig({
     { name: "mobile-safari", use: devices["iPhone 15"] },
   ],
   webServer: {
-    command: "node examples/vanilla-html/server.mjs",
+    command: "node examples/website/server.mjs",
     url: `http://localhost:${port}/`,
     env: { PORT: String(port), DATABASE: ":memory:", DPDP_SECRET: "e2e-secret-".repeat(4) },
     reuseExistingServer: false,

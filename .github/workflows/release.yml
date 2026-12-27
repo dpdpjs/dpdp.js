@@ -1,5 +1,5 @@
 # Started by hand. Opens a version pull request, or publishes when that pull request is merged.
-# Publishing needs npm trusted publishing for each package and an "npm" environment on GitHub.
+# Publishing needs npm trusted publishing for dpdp.js and an "npm" environment on GitHub.
 name: Release
 
 on:
@@ -17,12 +17,11 @@ jobs:
     environment: npm
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: npm ci
+      - run: npm test
       - uses: changesets/action@v2
         with:
-          version-script: pnpm version-packages
-          publish-script: pnpm release
+          version-script: npm run version-packages
+          publish-script: npm run release
