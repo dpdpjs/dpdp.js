@@ -20,8 +20,8 @@ Save this as `index.html` and open it in a browser. It needs no server. The same
     <button type="button" data-dpdp-open>Privacy choices</button>
 
     <script
-      src="https://cdn.jsdelivr.net/npm/dpdp.js@0.3.1/dist/dpdp.min.js"
-      integrity="sha384-J4x3ix5jJX56i5HbYi4Ca5/lgQJrrGFD2zcum4v4mBpu8C1Jh5zLnJIfBnvO9US7"
+      src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.0/dist/dpdp.min.js"
+      integrity="sha384-4k6rvc+V4mahBbIe1+iHSYhrhyqG5bObsTchjTdsJ6k8jMG9Qs+ejeWScNDPd0gr"
       crossorigin="anonymous"
     ></script>
     <script>
@@ -47,8 +47,8 @@ Then put this one tag on every page. `data-dpdp` is the address of your consent 
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/dpdp.js@0.3.1/dist/dpdp.min.js"
-  integrity="sha384-J4x3ix5jJX56i5HbYi4Ca5/lgQJrrGFD2zcum4v4mBpu8C1Jh5zLnJIfBnvO9US7"
+  src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.0/dist/dpdp.min.js"
+  integrity="sha384-4k6rvc+V4mahBbIe1+iHSYhrhyqG5bObsTchjTdsJ6k8jMG9Qs+ejeWScNDPd0gr"
   crossorigin="anonymous"
   data-dpdp="/api/privacy"
 ></script>
