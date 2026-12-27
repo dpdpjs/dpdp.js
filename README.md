@@ -152,8 +152,8 @@ From version 0.2.0, this runs again after an error or a crash until it succeeds.
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.1/dist/dpdp.min.js"
-  integrity="sha384-eKLrROO09y2kVDqdlsq/tceobkuZw2XBgFIoZhUYWetHP2jVPQerbT2HYaVEktES"
+  src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.2/dist/dpdp.min.js"
+  integrity="sha384-e+JahdGDfiic7JaW3HqIopATw7GLuEminxt3dW7h9rQF+1BerMTypvl718oNopVT"
   crossorigin="anonymous"
   data-dpdp="/api/privacy"
 ></script>

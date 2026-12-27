@@ -1,5 +1,11 @@
 # dpdp.js
 
+## 0.4.2
+
+### Patch Changes
+
+- 950b770: Clearer README with answers about the DPDP Act, and more npm keywords.
+
 ## 0.4.1
 
 ### Patch Changes
