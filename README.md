@@ -6,6 +6,8 @@
 
 One npm package, one function on the server, and one script tag on the page.
 
+**[Try the live demo](https://dpdpjs.github.io/dpdp.js/)**
+
 > **Status: early release.** The API can change before 1.0. No lawyer has reviewed this project. Installing it does not make an organisation compliant, and DPDP.js is not a registered Consent Manager.
 
 ## Quick start
