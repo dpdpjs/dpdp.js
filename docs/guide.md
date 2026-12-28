@@ -164,20 +164,36 @@ For options, start the script yourself. Leave out `data-dpdp`:
 <script>
   DPDP.init({
     apiUrl: "/api/privacy",
-    ui: { theme: { mode: "light", accent: "#0f766e", radius: "4px" } },
+    ui: { layout: "cloud", theme: { name: "teal" } },
   });
 </script>
 ```
 
-| `ui` option | Default        | Meaning                                                                                           |
-| ----------- | -------------- | ------------------------------------------------------------------------------------------------- |
-| `theme`     | `mode: "auto"` | `mode`, `accent`, `onAccent`, `background`, `text`, `border`, `error`, `radius`, `font`, `zIndex` |
-| `position`  | `"bottom"`     | `"bottom"` or `"top"`                                                                             |
-| `messages`  | English        | Button texts of the main language                                                                 |
-| `launcher`  | `true`         | The "Privacy choices" button                                                                      |
-| `language`  | page language  | First language to show                                                                            |
-| `autoShow`  | `true`         | Opens the banner when a choice is missing                                                         |
-| `css`       |                | Extra CSS                                                                                         |
+| `ui` option   | Default                         | Meaning                                                                                                                                          |
+| ------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `layout`      | `"box"`                         | `"box"` is a small window, `"cloud"` a wide one, `"bar"` fills the width                                                                         |
+| `position`    | `"bottom"`                      | `"bottom"`, `"top"` or `"middle"`, also with a side: `"bottom left"`, `"bottom center"`, `"bottom right"`. A bar has only `"bottom"` and `"top"` |
+| `preferences` | `"center"`                      | Where the window with the switches opens: `"center"`, or a panel on the `"left"` or `"right"`                                                    |
+| `theme`       | `name: "slate"`, `mode: "auto"` | See [themes](#themes)                                                                                                                            |
+| `messages`    | English                         | Button texts of the main language                                                                                                                |
+| `launcher`    | `true`                          | The "Privacy choices" button                                                                                                                     |
+| `language`    | page language                   | First language to show                                                                                                                           |
+| `autoShow`    | `true`                          | Opens the banner when a choice is missing                                                                                                        |
+| `css`         |                                 | Extra CSS                                                                                                                                        |
+
+The [playground](https://dpdpjs.github.io/dpdp.js/) shows every option and writes this code for you.
+
+### Themes
+
+`theme.name` is `"slate"`, `"blue"`, `"teal"`, `"green"`, `"purple"`, `"rose"`, `"saffron"` or `"black"`. Each theme has light and dark colours. `theme.mode` is `"auto"` (same as the device), `"light"` or `"dark"`.
+
+To use your own colours, add any of these to `theme`: `accent`, `onAccent`, `background`, `text`, `border`, `error`, `radius`, `font` and `zIndex`. Your values replace those of the theme in light and in dark mode, so set `mode` too:
+
+```js
+theme: { mode: "light", accent: "#7c2d12", onAccent: "#ffffff", radius: "4px" }
+```
+
+`DPDP.themes` has the colours of all built-in themes.
 
 You can also style parts from your own CSS, for example `[data-dpdp-ui]::part(banner)`. Parts: `banner`, `dialog`, `launcher`, `title`, `purpose`, `links`, `actions`, `button` and `error`.
 

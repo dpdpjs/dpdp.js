@@ -18,6 +18,7 @@ npx playwright install chromium firefox webkit
 | ----------------------- | --------------------------------------------------------------------------- |
 | `npm test`              | Server, stores and browser logic. Set `DATABASE_URL` for a real PostgreSQL  |
 | `npm run test:e2e`      | The built script in Chromium, Firefox and WebKit. Run `npm run build` first |
+| `npm run demo`          | Shows the playground and the demos with your local build                    |
 | `npm run typecheck`     | Types                                                                       |
 | `npm run lint`          | ESLint                                                                      |
 | `npm run format:check`  | Prettier. `npm run format` fixes the files                                  |

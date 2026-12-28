@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
+import type { UIOptions } from "../src/browser/index.js";
+import { themes } from "../src/browser/themes.js";
 
 /** Fails a test on any uncaught page error. */
 const test = base.extend<{ pageErrors: string[] }>({
@@ -27,6 +29,15 @@ async function customPage(page: Page, html: string) {
     route.fulfill({ contentType: "text/html", body: html }),
   );
   await page.goto("/custom.html");
+}
+
+/** Opens the example shop's banner with these `ui` options. */
+async function openWith(page: Page, ui: UIOptions) {
+  await customPage(
+    page,
+    `<!doctype html><html lang="en"><head><title>t</title><script src="/api/privacy/dpdp.js"></script>
+     <script>DPDP.init({ apiUrl: "/api/privacy", ui: ${JSON.stringify(ui)} });</script></head></html>`,
+  );
 }
 
 interface Sdk {
@@ -98,7 +109,7 @@ test("accept and reject also look the same in the preference centre", async ({ p
 
 test("the bar stays low on a computer screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 760 });
-  await page.goto("/");
+  await openWith(page, { layout: "bar" });
   await expect(banner(page)).toBeVisible();
   const box = await banner(page).boundingBox();
   expect(box?.width).toBeGreaterThan(1250);
@@ -245,6 +256,77 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+for (const name of Object.keys(themes) as (keyof typeof themes)[]) {
+  for (const mode of ["light", "dark"] as const) {
+    test(`the ${name} theme has enough contrast in ${mode} mode`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openWith(page, { layout: "cloud", theme: { name, mode } });
+      const contrast = async () =>
+        (
+          await new AxeBuilder({ page })
+            .include("[data-dpdp-ui]")
+            .withRules(["color-contrast"])
+            .analyze()
+        ).violations.flatMap(({ nodes }) => nodes.map(({ html }) => html));
+      await expect(banner(page)).toBeVisible();
+      expect(await contrast()).toEqual([]);
+      await banner(page).getByRole("button", { name: "Choose" }).click();
+      expect(await contrast()).toEqual([]);
+    });
+  }
+}
+
+test("each layout opens at its position and stays inside the screen", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1000, height: 700 });
+  for (const layout of ["box", "cloud"] as const) {
+    for (const y of ["top", "middle", "bottom"] as const) {
+      for (const x of ["left", "center", "right"] as const) {
+        await openWith(page, { layout, position: `${y} ${x}` });
+        await expect(banner(page)).toBeVisible();
+        const box = await banner(page).boundingBox();
+        if (!box) throw new Error("no banner");
+
+        const left = { left: 16, center: 500 - box.width / 2, right: 984 - box.width }[x];
+        const top = { top: 16, middle: 350 - box.height / 2, bottom: 684 - box.height }[y];
+        expect(Math.abs(box.x - left), `${layout} ${y} ${x}`).toBeLessThan(2);
+        expect(Math.abs(box.y - top), `${layout} ${y} ${x}`).toBeLessThan(2);
+      }
+    }
+  }
+});
+
+test("the window with the switches can open as a panel on the side", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await openWith(page, { preferences: "right" });
+  await banner(page).getByRole("button", { name: "Choose" }).click();
+  expect(await dialog(page).boundingBox()).toEqual({ x: 520, y: 0, width: 480, height: 700 });
+});
+
+test("a wrong option is reported", async ({ page }) => {
+  await customPage(
+    page,
+    `<!doctype html><title>t</title><script src="/api/privacy/dpdp.js"></script>`,
+  );
+  for (const ui of [
+    { layout: "popup" },
+    { position: "left" },
+    { layout: "bar", position: "middle" },
+    { theme: { name: "toString" } },
+  ]) {
+    const code = await page.evaluate(
+      (options) =>
+        (window as unknown as Sdk).DPDP.init({ apiUrl: "/api/privacy", ui: options as never }).then(
+          () => "none",
+          (error: unknown) => (error as { code: string }).code,
+        ),
+      ui,
+    );
+    expect(code, JSON.stringify(ui)).toBe("INVALID_CONFIG");
+  }
+});
+
 test("fits a 320 px wide screen with large text", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 480 });
   await page.goto("/");
@@ -329,27 +411,6 @@ test("the CDN example page works without a server", async ({ page }) => {
   await expect(analytics(page)).toHaveText("on");
   await page.getByRole("button", { name: "Privacy choices", exact: true }).first().click();
   await expect(dialog(page)).toBeVisible();
-});
-
-test("the demo page shows choices, the record and withdrawal", async ({ page }) => {
-  await page.route("https://cdn.jsdelivr.net/**", (route) =>
-    route.fulfill({ path: "dist/dpdp.min.js", contentType: "text/javascript" }),
-  );
-  const html = readFileSync("docs/index.html", "utf8");
-  await customPage(page, html.replace(/integrity="[^"]+"\s+crossorigin="anonymous"/, ""));
-  await banner(page).getByRole("button", { name: "Accept all" }).click();
-  await expect(analytics(page)).toHaveText("On");
-  await expect(marketing(page)).toHaveText("On");
-  await page.getByLabel("Colours").selectOption("dark");
-  await expect(launcher(page)).toBeVisible();
-  await page.getByRole("button", { name: "Withdraw everything" }).click();
-  await expect(marketing(page)).toHaveText("Off");
-  await expect(page.locator("#history tr")).toHaveCount(4);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map((violation) => violation.id)).toEqual([]);
-  await page.getByRole("button", { name: "Start again" }).click();
-  await expect(banner(page)).toBeVisible();
-  await expect(page.locator("#history")).toContainText("Nothing yet");
 });
 
 test("markup in the server config is shown as text", async ({ page }) => {

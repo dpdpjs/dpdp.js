@@ -23,4 +23,9 @@ export default tseslint.config(
       globals: { process: "readonly", console: "readonly", URL: "readonly", Buffer: "readonly" },
     },
   },
+  {
+    // Plain browser scripts of the demo pages.
+    files: ["docs/**/*.js"],
+    rules: { "no-undef": "off" },
+  },
 );

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Google consent mode | DPDP.js demo</title>
+    <meta
+      name="description"
+      content="Everything starts as denied. Each choice sends an update to the data layer that Google tags read."
+    />
+    <link rel="canonical" href="https://dpdpjs.github.io/dpdp.js/demos/tag-manager.html" />
+    <link rel="icon" href="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo.svg" />
+    <link rel="stylesheet" href="../site/site.css" />
+  </head>
+  <body>
+    <header class="wrap topbar">
+      <a href="../index.html">DPDP.js Playground</a>
+      <a href="https://github.com/dpdpjs/dpdp.js/blob/main/docs/demos/tag-manager.html"
+        >Source of this page</a
+      >
+    </header>
+    <main class="wrap demo">
+      <h1>Google consent mode</h1>
+      <p>
+        Everything starts as denied. Each choice sends an update to the data layer that Google tags
+        read.
+      </p>
+      <h2>Sent to the data layer</h2>
+      <pre class="box" id="log" tabindex="0" aria-live="polite"></pre>
+      <p class="quiet">
+        This page does not load anything from Google. On your website, put the Google tag after the
+        "default" line. Google's
+        <a href="https://developers.google.com/tag-platform/security/guides/consent"
+          >consent mode guide</a
+        >
+        explains each setting.
+      </p>
+      <div class="controls">
+        <button type="button" data-dpdp-open>Change my choices</button>
+        <button type="button" data-restart>Start again</button>
+      </div>
+      <p class="quiet">This demo has no server. Choices stay in this browser tab.</p>
+    </main>
+
+    <!-- These two files stand in for your own server. -->
+    <script src="../site/texts.js"></script>
+    <script src="../site/demo-server.js"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.2/dist/dpdp.min.js"
+      integrity="sha384-e+JahdGDfiic7JaW3HqIopATw7GLuEminxt3dW7h9rQF+1BerMTypvl718oNopVT"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+        // Demo only: shows what was sent.
+        const log = document.getElementById("log");
+        log.textContent += `gtag(${Array.from(arguments, (part) => JSON.stringify(part, null, 2)).join(", ")});\n`;
+      }
+
+      const settings = () => {
+        const value = (purpose) => (DPDP.hasConsent(purpose) ? "granted" : "denied");
+        return {
+          analytics_storage: value("analytics"),
+          ad_storage: value("marketing"),
+          ad_user_data: value("marketing"),
+          ad_personalization: value("marketing"),
+        };
+      };
+      let last = settings();
+      gtag("consent", "default", last);
+
+      const texts = demoConfig(["analytics", "marketing"]);
+      demoServer.use({
+        ...texts,
+        purposes: [
+          texts.purposes[0],
+          {
+            id: "marketing",
+            name: "Advertising",
+            description: "Google shows you ads that fit your interests.",
+            dataItems: ["Pages you open", "Advertising ID"],
+          },
+        ],
+      });
+      DPDP.on("change", () => {
+        const next = settings();
+        if (JSON.stringify(next) === JSON.stringify(last)) return;
+        last = next;
+        gtag("consent", "update", next);
+      });
+      DPDP.init({ apiUrl: "/demo-api", ui: { layout: "bar", theme: { name: "black" } } });
+    </script>
+  </body>
+</html>

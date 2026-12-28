@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Map after consent | DPDP.js demo</title>
+    <meta
+      name="description"
+      content="The map comes from OpenStreetMap, which sees your IP address. It loads only after you agree."
+    />
+    <link rel="canonical" href="https://dpdpjs.github.io/dpdp.js/demos/map.html" />
+    <link rel="icon" href="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo.svg" />
+    <link rel="stylesheet" href="../site/site.css" />
+  </head>
+  <body>
+    <header class="wrap topbar">
+      <a href="../index.html">DPDP.js Playground</a>
+      <a href="https://github.com/dpdpjs/dpdp.js/blob/main/docs/demos/map.html"
+        >Source of this page</a
+      >
+    </header>
+    <main class="wrap demo">
+      <h1>Map after consent</h1>
+      <p>
+        The map comes from OpenStreetMap, which sees your IP address. It loads only after you agree.
+      </p>
+      <div class="map" id="map"></div>
+      <div class="controls">
+        <button type="button" data-dpdp-open>Change my choices</button>
+        <button type="button" data-restart>Start again</button>
+      </div>
+      <p class="quiet">This demo has no server. Choices stay in this browser tab.</p>
+    </main>
+
+    <!-- These two files stand in for your own server. -->
+    <script src="../site/texts.js"></script>
+    <script src="../site/demo-server.js"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.2/dist/dpdp.min.js"
+      integrity="sha384-e+JahdGDfiic7JaW3HqIopATw7GLuEminxt3dW7h9rQF+1BerMTypvl718oNopVT"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      const map = document.getElementById("map");
+      const placeholder = document.createElement("div");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Show the map";
+      button.addEventListener("click", () => DPDP.updateConsent({ map: true }));
+      placeholder.append(
+        "OpenStreetMap gets your IP address when the map loads.",
+        document.createElement("br"),
+        button,
+      );
+
+      function show() {
+        if (!DPDP.hasConsent("map")) return map.replaceChildren(placeholder);
+        if (map.querySelector("iframe")) return;
+        const frame = document.createElement("iframe");
+        frame.title = "Map of New Delhi";
+        frame.src =
+          "https://www.openstreetmap.org/export/embed.html?bbox=77.19%2C28.59%2C77.25%2C28.64&layer=mapnik";
+        map.replaceChildren(frame);
+      }
+
+      demoServer.use({
+        purposes: [
+          {
+            id: "map",
+            name: "Map",
+            description: "We show a map from OpenStreetMap on this page.",
+            dataItems: ["IP address", "Browser type"],
+          },
+        ],
+        notice: demoTexts.notice,
+      });
+      DPDP.on("change", show);
+      show();
+      DPDP.init({
+        apiUrl: "/demo-api",
+        ui: { layout: "cloud", theme: { name: "blue" } },
+      });
+    </script>
+  </body>
+</html>

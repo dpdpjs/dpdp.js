@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DPDP consent banner demo: free and open source for India's DPDP Act</title>
+    <title>DPDP consent banner playground: free and open source for India's DPDP Act</title>
     <meta
       name="description"
       content="Try DPDP.js, an open-source consent and cookie banner for India's DPDP Act (DPDPA). It keeps the proof of consent on your own server."
@@ -13,7 +13,7 @@
     <meta property="og:url" content="https://dpdpjs.github.io/dpdp.js/" />
     <meta
       property="og:title"
-      content="DPDP consent banner demo: free and open source for India's DPDP Act"
+      content="DPDP consent banner playground: free and open source for India's DPDP Act"
     />
     <meta
       property="og:description"
@@ -39,363 +39,290 @@
       }
     </script>
     <link rel="icon" href="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo.svg" />
-    <style>
-      :root {
-        color-scheme: light dark;
-        --text: light-dark(#1f2937, #f3f4f6);
-        --quiet: light-dark(#4b5563, #c3c9d2);
-        --back: light-dark(#ffffff, #0b1120);
-        --panel: light-dark(#f3f6fb, #172033);
-        --line: light-dark(#cbd5e1, #3b475c);
-        --accent: light-dark(#1d4ed8, #93c5fd);
-        --on: light-dark(#166534, #86efac);
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        padding: 24px 20px 280px;
-        font:
-          17px/1.6 system-ui,
-          sans-serif;
-        color: var(--text);
-        background: var(--back);
-      }
-      header,
-      main {
-        max-width: 860px;
-        margin: 0 auto;
-      }
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 20px;
-        align-items: center;
-      }
-      header picture {
-        margin-right: auto;
-      }
-      header img {
-        display: block;
-      }
-      a {
-        color: var(--accent);
-      }
-      h1 {
-        margin: 40px 0 12px;
-        font-size: clamp(30px, 6vw, 44px);
-        line-height: 1.15;
-      }
-      h2 {
-        margin: 44px 0 12px;
-        font-size: 24px;
-      }
-      .quiet {
-        color: var(--quiet);
-      }
-      .purposes {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 16px;
-      }
-      .purposes div {
-        padding: 16px 20px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: var(--panel);
-      }
-      .purposes p {
-        margin: 0;
-      }
-      .status {
-        font-size: 22px;
-        font-weight: 700;
-      }
-      .status[data-on="true"] {
-        color: var(--on);
-      }
-      .controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: center;
-        margin: 20px 0;
-      }
-      button,
-      select {
-        min-height: 44px;
-        padding: 8px 16px;
-        font: inherit;
-        color: var(--text);
-        background: var(--back);
-        border: 1px solid var(--quiet);
-        border-radius: 8px;
-      }
-      button {
-        cursor: pointer;
-      }
-      .scroll {
-        overflow-x: auto;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      th,
-      td {
-        padding: 8px 12px 8px 0;
-        text-align: left;
-        border-bottom: 1px solid var(--line);
-      }
-      pre {
-        padding: 16px 20px;
-        overflow-x: auto;
-        font-size: 15px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: var(--panel);
-      }
-    </style>
+    <link rel="stylesheet" href="site/site.css" />
   </head>
   <body>
-    <header>
-      <picture>
-        <source
-          media="(prefers-color-scheme: dark)"
-          srcset="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo-wide-dark.svg"
-        />
-        <img
-          src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo-wide.svg"
-          alt="DPDP.js"
-          width="150"
-        />
-      </picture>
-      <a href="https://github.com/dpdpjs/dpdp.js">GitHub</a>
-      <a href="https://github.com/dpdpjs/dpdp.js/blob/main/docs/guide.md">Guide</a>
-      <a href="https://www.npmjs.com/package/dpdp.js">npm</a>
+    <header class="hero">
+      <div class="wrap topbar">
+        <picture>
+          <source
+            media="(prefers-color-scheme: dark)"
+            srcset="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo-wide-dark.svg"
+          />
+          <img
+            src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo-wide.svg"
+            alt="DPDP.js"
+            width="150"
+          />
+        </picture>
+        <a href="https://github.com/dpdpjs/dpdp.js/blob/main/docs/guide.md">Guide</a>
+        <a href="#demos">Demos</a>
+        <a href="https://www.npmjs.com/package/dpdp.js">npm</a>
+        <a href="https://github.com/dpdpjs/dpdp.js">GitHub</a>
+      </div>
+      <div class="wrap main-row">
+        <div>
+          <h1>DPDP.js Playground</h1>
+          <p class="lead">
+            Pick your options, watch the banner on this page change, and copy the code. Free and
+            open source, for India's Digital Personal Data Protection Act, 2023 (DPDP Act).
+          </p>
+          <div class="controls">
+            <a class="button main" href="#builder">Start building</a>
+            <a class="button" href="https://github.com/dpdpjs/dpdp.js#quick-start">Quick start</a>
+          </div>
+        </div>
+        <div class="minis" aria-hidden="true">
+          <div class="mini" data-theme="purple" data-mode="light">
+            Your privacy<span class="line"></span><span class="line short"></span>
+            <div class="buttons"><span></span><span></span><span></span></div>
+          </div>
+          <div class="mini" data-theme="black" data-mode="dark">
+            Your choice<span class="line"></span><span class="line short"></span>
+            <div class="buttons"><span></span><span></span><span></span></div>
+          </div>
+          <div class="mini" data-theme="teal" data-mode="dark">
+            We ask first<span class="line"></span><span class="line short"></span>
+            <div class="buttons"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      </div>
     </header>
-    <main>
-      <h1>Ask for consent, and keep the proof on your own server</h1>
-      <p>
-        DPDP.js is an open-source consent and cookie banner for India's Digital Personal Data
-        Protection Act, 2023 (DPDP Act or DPDPA). Choose something in the banner and watch this page
-        change.
-      </p>
 
-      <h2>What this page may do</h2>
-      <div class="purposes" aria-live="polite">
-        <div>
-          <p>Analytics</p>
-          <p class="status" id="analytics">Off</p>
-        </div>
-        <div>
-          <p>Marketing emails</p>
-          <p class="status" id="marketing">Off</p>
-        </div>
-      </div>
-      <div class="controls">
-        <button type="button" data-dpdp-open>Change my choices</button>
-        <button type="button" id="withdraw">Withdraw everything</button>
-        <button type="button" id="restart">Start again</button>
-      </div>
-      <div class="controls">
-        <label>
-          Colours
-          <select id="mode">
-            <option value="auto">Same as device</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        <label>
-          Banner
-          <select id="position">
-            <option value="bottom">At the bottom</option>
-            <option value="top">At the top</option>
-          </select>
-        </label>
+    <main class="wrap builder" id="builder">
+      <div>
+        <form id="options" autocomplete="off">
+          <section class="step" aria-labelledby="step-1">
+            <span class="number" aria-hidden="true">1</span>
+            <h2 id="step-1">Purposes</h2>
+            <p class="quiet">What you use personal data for. Visitors get one switch for each.</p>
+            <div class="cards">
+              <label class="card">
+                <input type="checkbox" name="purpose" value="analytics" checked />
+                <strong>Analytics</strong>
+                <small>Counting visits</small>
+              </label>
+              <label class="card">
+                <input type="checkbox" name="purpose" value="marketing" checked />
+                <strong>Marketing emails</strong>
+                <small>News and offers</small>
+              </label>
+              <label class="card">
+                <input type="checkbox" name="purpose" value="suggestions" />
+                <strong>Suggestions</strong>
+                <small>Based on past orders</small>
+              </label>
+              <label class="card">
+                <input type="checkbox" name="purpose" value="delivery" />
+                <strong>Delivery</strong>
+                <small>Shown, but not asked: Section 7(a)</small>
+              </label>
+            </div>
+            <p id="nothing" role="status" hidden>
+              Pick a purpose that needs consent to see the banner.
+            </p>
+          </section>
+
+          <section class="step" aria-labelledby="step-2">
+            <span class="number" aria-hidden="true">2</span>
+            <h2 id="step-2">Languages</h2>
+            <p class="quiet">
+              English is always there. These are samples that no translator has reviewed. You can
+              add any other language.
+            </p>
+            <div class="cards">
+              <label class="card">
+                <input type="checkbox" name="language" value="hi" />
+                <strong lang="hi">हिन्दी</strong>
+                <small>Hindi</small>
+              </label>
+              <label class="card">
+                <input type="checkbox" name="language" value="ur" />
+                <strong lang="ur">اردو</strong>
+                <small>Urdu, from right to left</small>
+              </label>
+            </div>
+          </section>
+
+          <section class="step" aria-labelledby="step-3">
+            <span class="number" aria-hidden="true">3</span>
+            <h2 id="step-3">Layout</h2>
+            <p class="quiet">Where the banner and the window with the switches appear.</p>
+            <div class="fields">
+              <label
+                >Banner
+                <select id="layout">
+                  <option value="box">Box</option>
+                  <option value="cloud">Cloud (wide)</option>
+                  <option value="bar">Bar (full width)</option>
+                </select></label
+              >
+              <label
+                >Position
+                <select id="position">
+                  <option value="bottom">Default for the layout</option>
+                  <option value="bottom left">Bottom left</option>
+                  <option value="bottom center">Bottom center</option>
+                  <option value="bottom right">Bottom right</option>
+                  <option value="middle left">Middle left</option>
+                  <option value="middle center">Middle center</option>
+                  <option value="middle right">Middle right</option>
+                  <option value="top left">Top left</option>
+                  <option value="top center">Top center</option>
+                  <option value="top right">Top right</option>
+                  <option value="top">Top</option>
+                </select></label
+              >
+              <label
+                >Window with switches
+                <select id="preferences">
+                  <option value="center">In the centre</option>
+                  <option value="left">Panel on the left</option>
+                  <option value="right">Panel on the right</option>
+                </select></label
+              >
+              <label
+                >Corners
+                <select id="corners">
+                  <option value="">Standard</option>
+                  <option value="0px">Square</option>
+                  <option value="14px">Very round</option>
+                </select></label
+              >
+            </div>
+            <label
+              ><input type="checkbox" id="launcher" checked /> Keep a "Privacy choices" button on
+              the page</label
+            >
+            <div class="controls">
+              <button type="button" data-dpdp-open>Open the window</button>
+            </div>
+          </section>
+
+          <section class="step" aria-labelledby="step-4">
+            <span class="number" aria-hidden="true">4</span>
+            <h2 id="step-4">Theme</h2>
+            <p class="quiet">Eight built-in themes, each with light and dark colours.</p>
+            <div class="fields">
+              <label
+                >Colours
+                <select id="mode">
+                  <option value="auto">Same as device</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select></label
+              >
+            </div>
+            <fieldset class="cards themes" id="themes" aria-label="Theme"></fieldset>
+          </section>
+        </form>
+
+        <section class="step" aria-labelledby="step-5">
+          <span class="number" aria-hidden="true">5</span>
+          <h2 id="step-5">Add it to your website</h2>
+          <p>Install the package on your server:</p>
+          <pre class="box" tabindex="0"><code>npm install dpdp.js</code></pre>
+          <p>
+            Copy the "Server" code into the server file from the
+            <a href="https://github.com/dpdpjs/dpdp.js#quick-start">quick start</a>, and the "Page"
+            code into every page. To load the script from a CDN instead, use this tag:
+          </p>
+          <pre class="box" tabindex="0"><code>&lt;script
+  src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.2/dist/dpdp.min.js"
+  integrity="sha384-e+JahdGDfiic7JaW3HqIopATw7GLuEminxt3dW7h9rQF+1BerMTypvl718oNopVT"
+  crossorigin="anonymous"
+  data-dpdp="/api/privacy"
+&gt;&lt;/script&gt;</code></pre>
+          <p>Hold a script back until the visitor agrees:</p>
+          <pre
+            class="box"
+            tabindex="0"
+          ><code>&lt;script type="text/plain" data-dpdp-purpose="analytics" src="/analytics.js"&gt;&lt;/script&gt;</code></pre>
+          <p>Let visitors change their choice later:</p>
+          <pre
+            class="box"
+            tabindex="0"
+          ><code>&lt;button type="button" data-dpdp-open&gt;Privacy choices&lt;/button&gt;</code></pre>
+        </section>
+
+        <section class="step" id="demos" aria-labelledby="demos-title">
+          <span class="number" aria-hidden="true">6</span>
+          <h2 id="demos-title">Demos</h2>
+          <p class="quiet">Small complete pages. Open the page source to see how each one works.</p>
+          <div class="cards">
+            <div class="card">
+              <a href="demos/shop.html"><strong>Shop</strong></a
+              ><small>Analytics starts after consent and stops after a withdrawal.</small>
+            </div>
+            <div class="card">
+              <a href="demos/map.html"><strong>Map</strong></a
+              ><small>A map from another website loads only after consent.</small>
+            </div>
+            <div class="card">
+              <a href="demos/tag-manager.html"><strong>Google consent mode</strong></a
+              ><small>Your choice is sent to Google tags as a consent update.</small>
+            </div>
+            <div class="card">
+              <a href="demos/languages.html"><strong>Languages</strong></a
+              ><small>The same notice in English, Hindi and Urdu.</small>
+            </div>
+          </div>
+        </section>
+        <p class="quiet">
+          No lawyer has reviewed this project. Installing it does not make an organisation
+          compliant, and DPDP.js is not a registered Consent Manager.
+        </p>
       </div>
 
-      <h2>The record</h2>
-      <p>
-        Every choice adds a line, and old lines stay. On a real website, your server signs each
-        record and keeps it in SQLite or PostgreSQL.
-      </p>
-      <div class="scroll" tabindex="0" role="region" aria-label="Record of choices">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Time</th>
-              <th scope="col">Purpose</th>
-              <th scope="col">Choice</th>
-              <th scope="col">Notice</th>
-            </tr>
-          </thead>
-          <tbody id="history"></tbody>
-        </table>
+      <div class="side">
+        <section class="panel" aria-labelledby="code-title">
+          <div class="head">
+            <h2 id="code-title">Your code</h2>
+            <button type="button" data-tab="page" aria-pressed="true">Page</button>
+            <button type="button" data-tab="server" aria-pressed="false">Server</button>
+            <button type="button" id="copy">Copy</button>
+            <button type="button" id="reset">Reset</button>
+          </div>
+          <div class="body" tabindex="0" role="group" aria-labelledby="code-title">
+            <p id="copied" role="status"></p>
+            <pre><code id="code"></code></pre>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="record-title">
+          <div class="head">
+            <h2 id="record-title">The record</h2>
+            <button type="button" id="withdraw">Withdraw everything</button>
+            <button type="button" data-restart>Start again</button>
+          </div>
+          <div class="body small" tabindex="0" role="group" aria-labelledby="record-title">
+            <p id="empty" class="quiet">Nothing yet. Make a choice in the banner.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Purpose</th>
+                  <th scope="col">Choice</th>
+                  <th scope="col">Notice</th>
+                </tr>
+              </thead>
+              <tbody id="history"></tbody>
+            </table>
+            <p class="quiet">
+              This demo has no server. Choices stay in this browser tab. On a real website, your
+              server signs each record and keeps it in SQLite or PostgreSQL.
+            </p>
+          </div>
+        </section>
       </div>
-      <p class="quiet">
-        This demo has no server. Your choices stay in this browser tab and are not sent to us.
-      </p>
-
-      <h2>Add it to your website</h2>
-      <p>Install the package on your server:</p>
-      <pre tabindex="0"><code>npm install dpdp.js</code></pre>
-      <p>Then put one tag on every page:</p>
-      <pre
-        tabindex="0"
-      ><code>&lt;script src="/api/privacy/dpdp.js" data-dpdp&gt;&lt;/script&gt;</code></pre>
-      <p>
-        The <a href="https://github.com/dpdpjs/dpdp.js#quick-start">quick start</a> has the complete
-        server file. The
-        <a href="https://github.com/dpdpjs/dpdp.js/blob/main/docs/cdn.md">CDN guide</a> has a page
-        to copy.
-      </p>
-      <p class="quiet">
-        No lawyer has reviewed this project. Installing it does not make an organisation compliant,
-        and DPDP.js is not a registered Consent Manager.
-      </p>
     </main>
 
-    <script>
-      // Demo only: answers the requests that would go to your server.
-      (() => {
-        const KEY = "dpdp-demo";
-        const config = {
-          purposes: [
-            {
-              id: "analytics",
-              name: "Analytics",
-              description: "We count visits to learn which pages need work.",
-              dataItems: ["Pages you open", "Device type"],
-            },
-            {
-              id: "marketing",
-              name: "Marketing emails",
-              description: "We send you one email a month about new products.",
-              dataItems: ["Email address", "Name"],
-            },
-          ],
-          notice: {
-            version: "demo-1",
-            title: "Your privacy choices",
-            summary: "This demo shop asks before it uses your data. You can change this any time.",
-            rightsUrl: "#rights",
-            complaintUrl: "#complaint",
-            contact: "privacy@shop.example",
-          },
-        };
-        let events = [];
-        try {
-          events = JSON.parse(sessionStorage.getItem(KEY)) ?? [];
-        } catch {
-          // Storage is blocked. Choices then last until the next page load.
-        }
-        const state = () => {
-          const result = { purposes: {}, needsDecision: [] };
-          for (const { id } of config.purposes) {
-            const last = events.findLast((event) => event.purpose === id);
-            result.purposes[id] = {
-              status: last?.type ?? "not_asked",
-              notice: last?.notice ?? null,
-              updatedAt: last?.at ?? null,
-            };
-            if (!last) result.needsDecision.push(id);
-          }
-          return result;
-        };
-        const save = (choices, notice) => {
-          const before = state().purposes;
-          for (const [purpose, yes] of Object.entries(choices)) {
-            const old = before[purpose].status;
-            const type = yes ? "granted" : old === "granted" ? "withdrawn" : "refused";
-            if (type === old || (type === "refused" && old === "withdrawn")) continue;
-            events.push({
-              type,
-              purpose,
-              notice: type === "withdrawn" ? null : notice,
-              at: new Date().toISOString(),
-              source: "web",
-            });
-          }
-          try {
-            sessionStorage.setItem(KEY, JSON.stringify(events));
-          } catch {
-            // See above.
-          }
-          return state();
-        };
-        const realFetch = window.fetch.bind(window);
-        window.fetch = async (url, options) => {
-          const path = String(url).split("/demo-api")[1];
-          if (path === undefined) return realFetch(url, options);
-          const body = options?.body ? JSON.parse(options.body) : undefined;
-          if (path === "/config") return Response.json(config);
-          if (path === "/consent/history") return Response.json(events);
-          if (path === "/consent/withdraw") {
-            const granted = body.purposes.filter((id) => state().purposes[id].status === "granted");
-            return Response.json(save(Object.fromEntries(granted.map((id) => [id, false]))));
-          }
-          return Response.json(body ? save(body.choices, body.notice) : state());
-        };
-        document.getElementById("restart").addEventListener("click", () => {
-          try {
-            sessionStorage.removeItem(KEY);
-          } catch {
-            // See above.
-          }
-          location.reload();
-        });
-      })();
-    </script>
+    <script src="site/texts.js"></script>
+    <script src="site/demo-server.js"></script>
     <script
       src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.2/dist/dpdp.min.js"
       integrity="sha384-e+JahdGDfiic7JaW3HqIopATw7GLuEminxt3dW7h9rQF+1BerMTypvl718oNopVT"
       crossorigin="anonymous"
     ></script>
-    <script>
-      const byId = (id) => document.getElementById(id);
-
-      async function show() {
-        for (const id of ["analytics", "marketing"]) {
-          const on = DPDP.hasConsent(id);
-          byId(id).textContent = on ? "On" : "Off";
-          byId(id).dataset.on = String(on);
-        }
-        const events = await DPDP.getHistory();
-        const rows = events.toReversed().map((event) => {
-          const row = document.createElement("tr");
-          const time = new Date(event.at).toLocaleTimeString();
-          for (const text of [time, event.purpose, event.type, event.notice?.version ?? "none"]) {
-            row.insertCell().textContent = text;
-          }
-          return row;
-        });
-        if (rows.length === 0) {
-          const row = document.createElement("tr");
-          const cell = row.insertCell();
-          cell.colSpan = 4;
-          cell.textContent = "Nothing yet. Make a choice in the banner.";
-          rows.push(row);
-        }
-        byId("history").replaceChildren(...rows);
-      }
-
-      async function start() {
-        DPDP.destroy();
-        DPDP.on("change", show);
-        await DPDP.init({
-          apiUrl: "/demo-api",
-          ui: { theme: { mode: byId("mode").value }, position: byId("position").value },
-        });
-        await show();
-      }
-
-      byId("withdraw").addEventListener("click", () => DPDP.withdrawConsent());
-      byId("mode").addEventListener("change", start);
-      byId("position").addEventListener("change", start);
-      start();
-    </script>
+    <script src="site/playground.js"></script>
   </body>
 </html>

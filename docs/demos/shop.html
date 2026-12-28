@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shop with analytics | DPDP.js demo</title>
+    <meta
+      name="description"
+      content="The analytics script starts after consent. After a withdrawal the page loads again without it."
+    />
+    <link rel="canonical" href="https://dpdpjs.github.io/dpdp.js/demos/shop.html" />
+    <link rel="icon" href="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/logo.svg" />
+    <link rel="stylesheet" href="../site/site.css" />
+  </head>
+  <body>
+    <header class="wrap topbar">
+      <a href="../index.html">DPDP.js Playground</a>
+      <a href="https://github.com/dpdpjs/dpdp.js/blob/main/docs/demos/shop.html"
+        >Source of this page</a
+      >
+    </header>
+    <main class="wrap demo">
+      <h1>Shop with analytics</h1>
+      <p>
+        The analytics script starts after consent. After a withdrawal the page loads again without
+        it.
+      </p>
+      <p>Analytics: <span class="status" id="analytics">not running</span></p>
+      <h2>Today in the shop</h2>
+      <div class="cards">
+        <div class="card"><strong>Clay cup</strong><small>₹249</small></div>
+        <div class="card"><strong>Cotton bag</strong><small>₹399</small></div>
+        <div class="card"><strong>Steel bottle</strong><small>₹749</small></div>
+      </div>
+      <!-- Held back until the visitor consents to "analytics". -->
+      <script type="text/plain" data-dpdp-purpose="analytics">
+        const output = document.getElementById("analytics");
+        output.textContent = "running";
+        output.dataset.on = "true";
+      </script>
+      <div class="controls">
+        <button type="button" data-dpdp-open>Change my choices</button>
+        <button type="button" data-restart>Start again</button>
+      </div>
+      <p class="quiet">This demo has no server. Choices stay in this browser tab.</p>
+    </main>
+
+    <!-- These two files stand in for your own server. -->
+    <script src="../site/texts.js"></script>
+    <script src="../site/demo-server.js"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.2/dist/dpdp.min.js"
+      integrity="sha384-e+JahdGDfiic7JaW3HqIopATw7GLuEminxt3dW7h9rQF+1BerMTypvl718oNopVT"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      demoServer.use(demoConfig(["analytics", "marketing", "delivery"]));
+      let ran = false;
+      DPDP.on("change", ({ pending }) => {
+        if (DPDP.hasConsent("analytics")) ran = true;
+        // A script that ran cannot be stopped, so the page loads again without it.
+        else if (ran && !pending.includes("analytics")) location.reload();
+      });
+      DPDP.init({ apiUrl: "/demo-api", ui: { theme: { name: "green" } } });
+    </script>
+  </body>
+</html>

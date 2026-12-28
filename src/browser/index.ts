@@ -10,6 +10,7 @@ import {
 export { DpdpError } from "../shared/errors.js";
 export type { ClientEvents, ConsentClient, ConsentSnapshot, InitOptions } from "./client.js";
 export type { Messages } from "./messages.js";
+export { themes, type Palette, type ThemeName } from "./themes.js";
 export type { Theme, UIOptions } from "./ui.js";
 
 declare const __DPDP_VERSION__: string;

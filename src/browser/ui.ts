@@ -6,11 +6,17 @@ import {
   type Purpose,
 } from "../shared/config.js";
 import type { ConsentState } from "../shared/consent.js";
+import { DpdpError } from "../shared/errors.js";
 import { isSafeUrl } from "../shared/validate.js";
 import { defaultMessages, type Messages } from "./messages.js";
 import { styles } from "./styles.js";
+import { themeCss, themes, type ThemeName } from "./themes.js";
+
+type Vertical = "bottom" | "top" | "middle";
 
 export interface Theme {
+  /** A built-in theme with light and dark colours. Default: `"slate"`. */
+  name?: ThemeName;
   /** Default: `"auto"`, which follows the operating system. */
   mode?: "light" | "dark" | "auto";
   accent?: string;
@@ -25,7 +31,12 @@ export interface Theme {
 }
 
 export interface UIOptions {
-  position?: "bottom" | "top";
+  /** `box` is a small window, `cloud` a wide one, `bar` fills the width. Default: `"box"`. */
+  layout?: "box" | "cloud" | "bar";
+  /** Without a side, a box is on the right and a cloud in the centre. Default: `"bottom"`. */
+  position?: Vertical | `${Vertical} ${"left" | "center" | "right"}`;
+  /** Where the window with the switches opens. Default: `"center"`. */
+  preferences?: "center" | "left" | "right";
   theme?: Theme;
   /** Replaces strings of the notice's default language. */
   messages?: Partial<Messages>;
@@ -66,11 +77,28 @@ function h<K extends keyof HTMLElementTagNameMap>(
 
 export function createConsentUI(options: ConsentUIOptions): ConsentUI {
   const { notice, purposes } = options;
+  const layout = oneOf("layout", options.layout ?? "box", ["box", "cloud", "bar"]);
+  const preferences = oneOf("preferences", options.preferences ?? "center", [
+    "center",
+    "left",
+    "right",
+  ]);
+  const [vertical = "", side = layout === "cloud" ? "center" : "right"] = (
+    options.position ?? "bottom"
+  ).split(" ");
+  oneOf("position", vertical, ["bottom", "top", "middle"]);
+  oneOf("position", side, ["left", "center", "right"]);
+  if (layout === "bar" && vertical === "middle") {
+    throw new DpdpError("INVALID_CONFIG", '`ui.position` of a bar must be "bottom" or "top"');
+  }
+  const themeName = options.theme?.name ?? "slate";
+  oneOf("theme.name", themeName, Object.keys(themes));
+
   const host = h("div", { "data-dpdp-ui": "", "data-mode": options.theme?.mode ?? "auto" });
   applyTheme(host, options.theme);
   const root = host.attachShadow({ mode: "open" });
   // Constructed style sheets work under a strict Content-Security-Policy without a nonce.
-  root.adoptedStyleSheets = [styles, options.css ?? ""].map((css) => {
+  root.adoptedStyleSheets = [styles, themeCss(themeName), options.css ?? ""].map((css) => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(css);
     return sheet;
@@ -79,10 +107,13 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
   const banner = h("section", {
     class: "banner",
     part: "banner",
-    "data-position": options.position ?? "bottom",
+    "data-layout": layout,
+    "data-y": vertical,
+    "data-x": side,
     "aria-labelledby": "banner-title",
   });
   const dialog = h("dialog", { part: "dialog", "aria-labelledby": "dialog-title" });
+  if (preferences !== "center") dialog.dataset.side = preferences;
   const launcher = h("button", { class: "launcher", part: "launcher", type: "button" });
   banner.hidden = true;
   root.append(launcher, banner, dialog);
@@ -118,13 +149,13 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
     );
   }
 
-  function details(): HTMLElement {
+  function details(withLinks = true): HTMLElement {
     const m = messages();
     return h(
       "div",
       { class: "more" },
       h("p", {}, m.withdrawInfo),
-      links(),
+      withLinks ? links() : null,
       h("p", {}, h("strong", {}, `${m.contact}: `), notice.contact),
     );
   }
@@ -223,7 +254,7 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
         h("p", {}, text.summary),
         languagePicker(),
         h("div", { class: "purposes" }, ...consentPurposes.map(bannerPurpose)),
-        details(),
+        details(layout === "bar"),
       ),
       h(
         "div",
@@ -237,6 +268,7 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
           button(m.choose, showPreferences, "plain"),
         ),
       ),
+      ...(layout === "bar" ? [] : [h("div", { class: "strip" }, links())]),
     );
   }
 
@@ -391,6 +423,14 @@ export function createConsentUI(options: ConsentUIOptions): ConsentUI {
       host.remove();
     },
   };
+}
+
+/** Finds typing mistakes in options. Without it, the banner would open without a style. */
+function oneOf<T extends string>(name: string, value: T, allowed: readonly string[]): T {
+  if (!allowed.includes(value)) {
+    throw new DpdpError("INVALID_CONFIG", `\`ui.${name}\` must be one of: ${allowed.join(", ")}`);
+  }
+  return value;
 }
 
 function isVisible(element: HTMLElement): boolean {

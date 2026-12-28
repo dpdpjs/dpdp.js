@@ -11,9 +11,9 @@
 
 [![npm version](https://img.shields.io/npm/v/dpdp.js)](https://www.npmjs.com/package/dpdp.js) [![CI](https://github.com/dpdpjs/dpdp.js/actions/workflows/ci.yml/badge.svg)](https://github.com/dpdpjs/dpdp.js/actions/workflows/ci.yml) [![License](https://img.shields.io/npm/l/dpdp.js)](LICENSE)
 
-**[Try the live demo](https://dpdpjs.github.io/dpdp.js/)** · [Quick start](#quick-start) · [Guide](docs/guide.md) · [Use it from a CDN](docs/cdn.md)
+**[Open the playground](https://dpdpjs.github.io/dpdp.js/)** · [Quick start](#quick-start) · [Guide](docs/guide.md) · [Use it from a CDN](docs/cdn.md)
 
-<img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/banner.png" alt="DPDP consent banner that explains each purpose, with the buttons Accept all, Reject all and Choose" width="720">
+<img src="https://raw.githubusercontent.com/dpdpjs/dpdp.js/main/assets/banner.png" alt="The DPDP consent banner in three themes, with the buttons Accept all, Reject all and Choose" width="720">
 
 A visitor says yes on Monday and changes their mind on Friday. A year later, someone asks what they agreed to. DPDP.js shows the banner, tells your code to stop, and still has the answer.
 
@@ -24,7 +24,8 @@ A visitor says yes on Monday and changes their mind on Friday. A year later, som
 - **You own the proof.** Every yes and no goes into your own SQLite or PostgreSQL database.
 - **Changed records are found.** Each record is signed together with the one before it.
 - **Fair by default.** "Accept all" and "Reject all" look the same, and every switch starts off.
-- **Small.** The browser script is about 9 kB after compression, and the package installs no other packages.
+- **Looks like your website.** Eight themes, three banner layouts and a [playground](https://dpdpjs.github.io/dpdp.js/) that writes the code for you.
+- **Small.** The browser script is about 11 kB after compression, and the package installs no other packages.
 - **Made for everyone.** It works with a keyboard, a screen reader, a phone, dark mode and right-to-left languages.
 - **Withdrawals reach your other systems.** When someone withdraws, a function you write can stop emails or delete data. It runs again after an error.
 
@@ -57,6 +58,16 @@ This is the history of a person who agreed and later withdrew:
   }
 ]
 ```
+
+## Demos
+
+| Page                                                                           | What it shows                                                    |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [Playground](https://dpdpjs.github.io/dpdp.js/)                                | Purposes, languages, layouts and themes, with the code to copy   |
+| [Shop](https://dpdpjs.github.io/dpdp.js/demos/shop.html)                       | Analytics that starts after consent and stops after a withdrawal |
+| [Map](https://dpdpjs.github.io/dpdp.js/demos/map.html)                         | A map from another website that loads only after consent         |
+| [Google consent mode](https://dpdpjs.github.io/dpdp.js/demos/tag-manager.html) | Choices sent to Google tags                                      |
+| [Languages](https://dpdpjs.github.io/dpdp.js/demos/languages.html)             | The same notice in English, Hindi and Urdu                       |
 
 ## Quick start
 
