@@ -200,8 +200,8 @@ From version 0.2.0, this runs again after an error or a crash until it succeeds.
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/dpdp.js@0.4.2/dist/dpdp.min.js"
-  integrity="sha384-e+JahdGDfiic7JaW3HqIopATw7GLuEminxt3dW7h9rQF+1BerMTypvl718oNopVT"
+  src="https://cdn.jsdelivr.net/npm/dpdp.js@0.5.0/dist/dpdp.min.js"
+  integrity="sha384-Mx7vrh0ZRL2xPE0+yqZug5fH2WRQYICFSl+MIRS0wzOa4JtaY9u89x8IHY05TDlO"
   crossorigin="anonymous"
   data-dpdp="/api/privacy"
 ></script>
